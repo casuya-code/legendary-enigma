@@ -45,8 +45,8 @@ SOURCES = [
     {"id": "bbc_technology", "name": "BBC Technology", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml", "region": "GLOBAL", "weight": 0.72},
     {"id": "aljazeera", "name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml", "region": "GLOBAL", "weight": 0.72},
     {"id": "hn_frontpage", "name": "Hacker News", "url": "https://hnrss.org/frontpage", "region": "GLOBAL", "weight": 0.68},
-    {"id": "reddit_worldnews", "name": "Reddit World News", "url": "https://old.reddit.com/r/worldnews/.rss", "region": "GLOBAL", "weight": 0.65},
-    {"id": "reddit_technology", "name": "Reddit Technology", "url": "https://old.reddit.com/r/technology/.rss", "region": "GLOBAL", "weight": 0.62},
+    {"id": "techcrunch", "name": "TechCrunch", "url": "https://techcrunch.com/feed/", "region": "GLOBAL", "weight": 0.65},
+    {"id": "espn_top", "name": "ESPN Top", "url": "https://www.espn.com/espn/rss/news", "region": "GLOBAL", "weight": 0.7},
 ]
 
 EN_STOP = {
@@ -161,8 +161,22 @@ def collect_rss_source(source: dict[str, str]) -> list[Item]:
         if not title:
             continue
         snippet = str(entry.get("summary", "") or entry.get("description", "")).strip()
+        # Google Trends RSS sometimes includes news-item fields
+        if not snippet:
+            for k in ("ht_news_item_title", "ht_news_item_snippet", "news_item_title", "news_item_snippet"):
+                v = entry.get(k)
+                if isinstance(v, list) and v:
+                    v = v[0]
+                if isinstance(v, dict):
+                    v = v.get("value", "") or v.get("title", "") or v.get("snippet", "")
+                if v:
+                    snippet = str(v).strip()
+                    if snippet:
+                        break
         snippet = re.sub(r"<[^>]+>", " ", snippet)
         snippet = re.sub(r"\s+", " ", snippet).strip()[:180]
+        if not snippet:
+            snippet = f"Trending on {source['name']}"
         items.append(
             Item(
                 title=title,
