@@ -3,8 +3,8 @@ const USED_KEY = 'ah_used_v1';
 
 const DEFAULTS = {
   trendsCacheUrl: './data/trends_cache.json',
-  studioUrl: '',
-  studioOrigin: '',
+  studioUrl: 'https://flipbook-studio-orpin.vercel.app/',
+  studioOrigin: 'https://flipbook-studio-orpin.vercel.app',
   geminiKey: '',
   geminiModel: 'gemini-2.0-flash',
   mode: 'prompt'
