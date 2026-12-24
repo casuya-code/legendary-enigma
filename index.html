@@ -64,7 +64,7 @@
         <div class="topbar-left">
           <div class="page-kicker">24/7 automation helper</div>
           <h1 class="page-title">Director Coach Console</h1>
-          <p class="page-sub">Reads cached trends, builds a deep scene packet, and sends it to the 2D Stickman Studio.</p>
+          <p class="page-sub">Turn cached trends into studio-ready scene packets.</p>
         </div>
         <div class="topbar-right">
           <div class="status-pill" id="cacheStatusPill" title="Trend cache status">
@@ -176,7 +176,10 @@
             <div class="output-grid">
               <div class="field-card output-card">
                 <div class="field-card-head">
-                  <label class="field-label" for="promptOutput">Director prompt (LLM input)</label>
+                  <span class="label-row">
+                    <label class="field-label" for="promptOutput">Director prompt</label>
+                    <button type="button" class="info-tip" aria-label="Prompt info" data-tip="LLM input. In no-key mode, copy this into Gemini/ChatGPT.">i</button>
+                  </span>
                   <div class="field-actions">
                     <span class="field-hint" id="promptMeta">0 chars</span>
                   </div>
@@ -186,7 +189,10 @@
 
               <div class="field-card output-card">
                 <div class="field-card-head">
-                  <label class="field-label" for="jsonOutput">Scene packet JSON (studio-ready)</label>
+                  <span class="label-row">
+                    <label class="field-label" for="jsonOutput">Scene packet JSON</label>
+                    <button type="button" class="info-tip" aria-label="Packet info" data-tip="Studio-ready packet. Validate before sending or downloading.">i</button>
+                  </span>
                   <div class="field-actions">
                     <button class="btn-link" id="btnLoadSample" type="button">Load sample</button>
                     <span class="field-hint" id="jsonMeta">not validated</span>
@@ -242,8 +248,10 @@
             </div>
             <div class="field-card">
               <div class="field-card-head">
-                <span class="field-label">Packet summary</span>
-                <span class="field-hint">what Studio will receive</span>
+                <span class="label-row">
+                  <span class="field-label">Packet summary</span>
+                  <button type="button" class="info-tip" aria-label="Summary info" data-tip="What the studio will receive.">i</button>
+                </span>
               </div>
               <div class="summary" id="packetSummary">
                 <div class="summary-row"><span class="summary-k">scene_id</span><span class="summary-v" id="sumSceneId">—</span></div>
@@ -267,45 +275,54 @@
             <h2 class="panel-title">Settings</h2>
           </div>
           <div class="panel-head-actions">
-            <span class="field-hint">Stored locally in this browser only</span>
+            <span class="field-hint">Local only</span>
+            <button type="button" class="info-tip tip-below" aria-label="Settings info" data-tip="Settings are saved in this browser (localStorage). Only the scene packet you send is posted to the studio.">i</button>
           </div>
         </div>
         <div class="panel-body settings-body">
           <div class="settings-grid">
             <div class="field-card">
               <div class="field-card-head">
-                <label class="field-label" for="settingCacheUrl">Trends cache URL</label>
-                <span class="field-hint">static JSON</span>
+                <span class="label-row">
+                  <label class="field-label" for="settingCacheUrl">Trends cache URL</label>
+                  <button type="button" class="info-tip" aria-label="Cache URL info" data-tip="Default reads the local published cache. Use a GitHub Pages/raw URL when deployed.">i</button>
+                </span>
+                <span class="field-hint">JSON</span>
               </div>
-              <input id="settingCacheUrl" class="input" type="url" placeholder="./data/trends_cache.json" />
-              <div class="field-help">Default reads the local published cache. Use a GitHub Pages/raw URL when deployed.</div>
+              <input id="settingCacheUrl" class="input" type="text" placeholder="./data/trends_cache.json" spellcheck="false" />
             </div>
             <div class="field-card">
               <div class="field-card-head">
-                <label class="field-label" for="settingStudioUrl">Studio URL</label>
-                <span class="field-hint">postMessage target</span>
+                <span class="label-row">
+                  <label class="field-label" for="settingStudioUrl">Studio URL</label>
+                  <button type="button" class="info-tip" aria-label="Studio URL info" data-tip="The studio page to open and send packets to. Must match the allowed origin.">i</button>
+                </span>
+                <span class="field-hint">target</span>
               </div>
-              <input id="settingStudioUrl" class="input" type="url" placeholder="https://your-studio-domain.example" />
-              <div class="field-help">The studio page to open/send to. Must match the allowed origin.</div>
+              <input id="settingStudioUrl" class="input" type="text" placeholder="https://your-studio-domain.example" spellcheck="false" />
             </div>
             <div class="field-card">
               <div class="field-card-head">
-                <label class="field-label" for="settingStudioOrigin">Allowed studio origin</label>
-                <span class="field-hint">safety allowlist</span>
+                <span class="label-row">
+                  <label class="field-label" for="settingStudioOrigin">Allowed studio origin</label>
+                  <button type="button" class="info-tip" aria-label="Origin info" data-tip="Only messages from this origin are trusted. Never use *.">i</button>
+                </span>
+                <span class="field-hint">allowlist</span>
               </div>
               <input id="settingStudioOrigin" class="input" type="text" placeholder="https://your-studio-domain.example" />
-              <div class="field-help">ACKs/messages are trusted only from this origin. Never use <code>*</code>.</div>
             </div>
             <div class="field-card">
               <div class="field-card-head">
-                <label class="field-label" for="settingGeminiKey">Gemini API key (optional)</label>
+                <span class="label-row">
+                  <label class="field-label" for="settingGeminiKey">Gemini API key (optional)</label>
+                  <button type="button" class="info-tip" aria-label="Gemini key info" data-tip="Mode A only. Stored in browser localStorage. Never committed or sent to Studio.">i</button>
+                </span>
                 <span class="field-hint" id="geminiKeyStatus">not set</span>
               </div>
               <div class="input-row">
                 <input id="settingGeminiKey" class="input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
                 <button class="btn btn-secondary btn-small" id="btnToggleKey" type="button">Show</button>
               </div>
-              <div class="field-help">Mode A only. Stored in browser localStorage. Never committed or sent to Studio.</div>
             </div>
           </div>
           <div class="actions-row">
@@ -319,7 +336,7 @@
       </div>
 
       <footer class="footer">
-        <span>Animationhelper is separate from the studio. It sends a validated scene packet; the studio decides how to import it.</span>
+        <span>Separate helper — sends a validated packet; the studio decides how to import it.</span>
         <span class="footer-right" id="appVersion">scene-packet v1.0</span>
       </footer>
 
