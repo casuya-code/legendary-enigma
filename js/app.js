@@ -146,10 +146,10 @@ function applySettingsToUi() {
 function updateModeUi() {
   const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
   els.navMode.textContent = mode === 'gemini' ? 'gemini' : 'no-key';
-  els.btnGenerate.disabled = mode !== 'gemini';
+  els.btnGenerate.disabled = false;
   els.btnGenerate.title = mode === 'gemini'
-    ? 'Generate scene packet using your Gemini API key'
-    : 'Switch to Gemini key mode to generate directly (or use Copy prompt).';
+    ? 'Generate scene packet using Gemini (browser key or Vercel env)'
+    : 'Generate with Gemini (will switch to Gemini mode). Or use Copy prompt for manual mode.';
 }
 
 function updateKeyStatus() {
@@ -332,11 +332,15 @@ function onBuildPrompt() {
 }
 
 async function onGenerate() {
-  const mode = state.settings.mode;
+  let mode = state.settings.mode;
   if (mode !== 'gemini') {
-    setValidationState('warn', 'No-key mode is active. Build/copy the prompt and paste the LLM JSON back, or switch to Gemini key mode.');
-    addLog('Generate clicked while in no-key mode.', 'warn');
-    return;
+    // Friendly UX: switch to Gemini mode automatically when user clicks Generate.
+    state.settings = saveSettings({ mode: 'gemini' });
+    const radio = document.getElementById('modeGemini');
+    if (radio) radio.checked = true;
+    updateModeUi();
+    mode = 'gemini';
+    addLog('Switched to Gemini mode.', 'ok');
   }
   const apiKey = (els.settingGeminiKey.value || state.settings.geminiKey || '').trim();
   if (!els.promptOutput.value.trim()) onBuildPrompt();
@@ -360,7 +364,7 @@ async function onGenerate() {
     setValidationState('err', `Gemini error: ${err.message}`);
     addLog(`Gemini error: ${err.message}`, 'err');
   } finally {
-    els.btnGenerate.disabled = state.settings.mode !== 'gemini';
+    els.btnGenerate.disabled = false;
     els.btnGenerate.textContent = 'Generate with Gemini';
   }
 }
