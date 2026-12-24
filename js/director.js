@@ -1,0 +1,154 @@
+import { getRigIds } from './schema.js';
+import { slug } from './trends.js';
+
+export function buildSceneId(trendTitle) {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+  const base = slug(trendTitle || 'scene').slice(0, 28);
+  return `scene-${base}-${stamp}`;
+}
+
+export function buildDirectorPrompt({ trend, creativeBrief, used, mode }) {
+  const rigIds = getRigIds().join(', ');
+  const usedTrends = (used?.trends || []).slice(0, 30).join(', ') || '(none)';
+  const usedProps = (used?.props || []).slice(0, 40).join(', ') || '(none)';
+  const trendLine = trend
+    ? `Selected trend: "${trend.title}" (id: ${trend.id}, region: ${trend.region}, score: ${trend.score}, velocity: ${trend.velocity}, source: ${trend.source})\nSnippet: ${trend.snippet || '(none)'}`
+    : 'Selected trend: (manual / none provided)';
+  const briefLine = creativeBrief && creativeBrief.trim() ? creativeBrief.trim() : '(none)';
+
+  return `You are a deep Director Coach for a 2D Stickman Animation Studio.
+Your job: turn the trend into a production-ready, scroll-stopping stickman scene packet.
+
+${trendLine}
+Creative constraint: ${briefLine}
+
+ANTI-REPETITION (do not repeat these trend metaphors, gags, or props):
+- used_trends: ${usedTrends}
+- used_props: ${usedProps}
+
+STUDIO CONSTRAINTS (must follow exactly):
+- FPS: 24
+- Total length: 240-288 frames (10-12 seconds)
+- 4 beats in order: Hook, Escalation, Climax, Punchline/Loop
+- Each beat has frames [startFrame, endFrame] (integers, contiguous coverage from 0 to total_frames)
+- Use real rig IDs only: ${rigIds}
+- Pole keys (IK pole targets) allowed: lEl, rEl, lKn, rKn
+- Pose/prop IDs must be plausible studio IDs (snake_case strings); include them explicitly.
+- Include IK foot-pinning cues, pole-flip cues when needed, pose transitions, hand-socket prop cues.
+- Include hitstop cues (3-5 frames) at impact moments.
+- Include camera zoom/shake cues and frame-exact SFX markers.
+- Output must be VALID JSON only. No markdown, no commentary.
+
+REQUIRED 4-LAYER THINKING (embed in output):
+1) Visual metaphor & hook psychology: map the real trend to a physical prop/enemy/UI metaphor and explain why the first 2 seconds stop scroll.
+2) Frame-by-frame choreography (24 FPS, 240-288): 4 beats with anticipation, smear, follow-through.
+3) 12-joint rig & FX instructions: use actual rig IDs, poses, props, IK foot pinning, pole flips, transitions, hand-socket props, hitstop (3-5 frames), camera zoom/shake.
+4) Audio & cover blueprint: frame-exact SFX markers, best cover frame, 3-5 word headline, 9:16 and 4:5.
+
+RETURN THIS EXACT JSON SHAPE:
+{
+  "protocol": "stickman-studio-bus",
+  "version": "1.0",
+  "event": "DIRECTOR_SCENE_READY",
+  "scene_id": "${buildSceneId(trend?.title)}",
+  "timestamp": "${new Date().toISOString()}",
+  "source_trend": { "id": "${trend?.id || 'manual'}", "title": ${JSON.stringify(trend?.title || 'Manual trend')}, "region": "${trend?.region || 'GLOBAL'}", "score": ${Number(trend?.score || 0)} },
+  "deep_direction": {
+    "visual_metaphor": "...",
+    "hook_psychology": "...",
+    "beats": [
+      { "beat": 1, "name": "The Hook", "frames": [0, 60], "action_detail": "...", "rig_cues": "...", "camera": { "zoom": 1.15, "shake": 0 }, "sfx": [{ "frame": 18, "cue": "whoosh" }] },
+      { "beat": 2, "name": "Escalation", "frames": [61, 132], "action_detail": "...", "rig_cues": "...", "camera": { "zoom": 1.0, "shake": 2 }, "sfx": [{ "frame": 90, "cue": "impact" }] },
+      { "beat": 3, "name": "Climax", "frames": [133, 204], "action_detail": "...", "rig_cues": "...", "camera": { "zoom": 1.2, "shake": 5 }, "sfx": [{ "frame": 150, "cue": "hitstop" }] },
+      { "beat": 4, "name": "Punchline/Loop", "frames": [205, 240], "action_detail": "...", "rig_cues": "...", "camera": { "zoom": 1.0, "shake": 0 }, "sfx": [{ "frame": 220, "cue": "pop" }] }
+    ],
+    "cover_blueprint": { "best_frame": 150, "headline": "3-5 WORDS", "aspect_ratios": ["9:16", "4:5"] }
+  },
+  "timeline_payload": {
+    "fps": 24,
+    "total_frames": 240,
+    "props": [
+      { "id": "prop_name", "type": "image_or_shape", "label": "Human label", "spawn_frame": 0 }
+    ],
+    "keyframes": [
+      { "frame": 0, "pose": "pose_id", "joints": { "lHa": { "x": 0, "y": 0 } }, "note": "hook pose" }
+    ],
+    "camera_keys": [
+      { "frame": 0, "zoom": 1.15, "shake": 0 }
+    ],
+    "sfx_keys": [
+      { "frame": 18, "cue": "whoosh" }
+    ]
+  }
+}
+
+Rules:
+- JSON only.
+- total_frames must equal the last beat end frame.
+- All frame numbers must be within 0..total_frames.
+- sfx_keys should include the important SFX from beats (frame-exact).
+- keyframes/camera_keys/sfx_keys must be concrete and usable.
+- Keep headline short (3-5 words).`;
+}
+
+export async function generateWithGemini({ apiKey, model, prompt }) {
+  const m = (model || 'gemini-2.0-flash').trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.8,
+      topP: 0.95,
+      maxOutputTokens: 8192,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = null; }
+
+  if (!res.ok) {
+    const msg = data?.error?.message || text || `Gemini request failed (${res.status})`;
+    throw new Error(msg);
+  }
+
+  const parts = data?.candidates?.[0]?.content?.parts;
+  const out = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+  if (!out.trim()) {
+    const reason = data?.candidates?.[0]?.finishReason || 'no content';
+    throw new Error(`Gemini returned no text (${reason}).`);
+  }
+  return extractJson(out);
+}
+
+export function extractJson(text) {
+  const trimmed = String(text).trim();
+  // direct parse first
+  try { JSON.parse(trimmed); return trimmed; } catch { /* continue */ }
+
+  // strip code fences
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) {
+    const inner = fenced[1].trim();
+    try { JSON.parse(inner); return inner; } catch { /* continue */ }
+  }
+
+  // find first { ... last }
+  const first = trimmed.indexOf('{');
+  const last = trimmed.lastIndexOf('}');
+  if (first !== -1 && last > first) {
+    const slice = trimmed.slice(first, last + 1);
+    try { JSON.parse(slice); return slice; } catch { /* continue */ }
+  }
+  throw new Error('Could not extract valid JSON from the model response.');
+}

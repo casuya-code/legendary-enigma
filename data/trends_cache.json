@@ -1,0 +1,37 @@
+{
+  "updated_at": "2026-12-24T20:49:00Z",
+  "window_hours": 3,
+  "sources_used": ["google_trends_tz", "google_trends_us", "bbc_swahili"],
+  "trends": [
+    {
+      "rank": 1,
+      "id": "tz-fuel-prices",
+      "title": "Bei ya mafuta",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 95,
+      "velocity": 12,
+      "snippet": "Fuel price changes driving strong local search interest."
+    },
+    {
+      "rank": 2,
+      "id": "tz-premier-league",
+      "title": "NBC Premier League",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 88,
+      "velocity": 7,
+      "snippet": "Matchday results and highlights trending across Tanzania."
+    },
+    {
+      "rank": 3,
+      "id": "global-ai-video",
+      "title": "AI video tools",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 84,
+      "velocity": 9,
+      "snippet": "Creators searching for fast AI-assisted video workflows."
+    }
+  ]
+}

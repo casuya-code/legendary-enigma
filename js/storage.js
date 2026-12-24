@@ -1,0 +1,77 @@
+const KEY = 'ah_settings_v1';
+const USED_KEY = 'ah_used_v1';
+
+const DEFAULTS = {
+  trendsCacheUrl: './data/trends_cache.json',
+  studioUrl: '',
+  studioOrigin: '',
+  geminiKey: '',
+  geminiModel: 'gemini-2.0-flash',
+  mode: 'prompt'
+};
+
+export function loadSettings() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return { ...DEFAULTS };
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULTS, ...parsed };
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
+export function saveSettings(patch) {
+  const next = { ...loadSettings(), ...patch };
+  localStorage.setItem(KEY, JSON.stringify(next));
+  return next;
+}
+
+export function clearGeminiKey() {
+  return saveSettings({ geminiKey: '' });
+}
+
+export function loadUsed() {
+  try {
+    const raw = localStorage.getItem(USED_KEY);
+    if (!raw) return { trends: [], props: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      trends: Array.isArray(parsed.trends) ? parsed.trends : [],
+      props: Array.isArray(parsed.props) ? parsed.props : []
+    };
+  } catch {
+    return { trends: [], props: [] };
+  }
+}
+
+export function saveUsed(used) {
+  const safe = {
+    trends: Array.isArray(used.trends) ? used.trends.slice(0, 200) : [],
+    props: Array.isArray(used.props) ? used.props.slice(0, 200) : []
+  };
+  localStorage.setItem(USED_KEY, JSON.stringify(safe));
+  return safe;
+}
+
+export function markTrendUsed(trendId) {
+  if (!trendId) return loadUsed();
+  const used = loadUsed();
+  if (!used.trends.includes(trendId)) used.trends.unshift(trendId);
+  return saveUsed(used);
+}
+
+export function markPropsUsed(props) {
+  const used = loadUsed();
+  for (const p of props || []) {
+    const name = String(p).trim();
+    if (name && !used.props.includes(name)) used.props.unshift(name);
+  }
+  return saveUsed(used);
+}
+
+export function resetUsed() {
+  const empty = { trends: [], props: [] };
+  localStorage.setItem(USED_KEY, JSON.stringify(empty));
+  return empty;
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stickman Studio Scene Packet",
+  "type": "object",
+  "required": ["protocol", "version", "event", "scene_id", "timestamp", "source_trend", "deep_direction", "timeline_payload"],
+  "properties": {
+    "protocol": { "const": "stickman-studio-bus" },
+    "version": { "const": "1.0" },
+    "event": { "const": "DIRECTOR_SCENE_READY" },
+    "scene_id": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source_trend": {
+      "type": "object",
+      "required": ["id", "title", "region", "score"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "region": { "type": "string" },
+        "score": { "type": "number" }
+      }
+    },
+    "deep_direction": {
+      "type": "object",
+      "required": ["visual_metaphor", "hook_psychology", "beats", "cover_blueprint"],
+      "properties": {
+        "visual_metaphor": { "type": "string" },
+        "hook_psychology": { "type": "string" },
+        "beats": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["beat", "name", "frames", "action_detail", "rig_cues", "camera", "sfx"],
+            "properties": {
+              "beat": { "type": "integer" },
+              "name": { "type": "string" },
+              "frames": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "integer", "minimum": 0 }
+              },
+              "action_detail": { "type": "string" },
+              "rig_cues": { "type": "string" },
+              "camera": {
+                "type": "object",
+                "required": ["zoom", "shake"],
+                "properties": {
+                  "zoom": { "type": "number" },
+                  "shake": { "type": "number" }
+                }
+              },
+              "sfx": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["frame", "cue"],
+                  "properties": {
+                    "frame": { "type": "integer", "minimum": 0 },
+                    "cue": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "cover_blueprint": {
+          "type": "object",
+          "required": ["best_frame", "headline", "aspect_ratios"],
+          "properties": {
+            "best_frame": { "type": "integer", "minimum": 0 },
+            "headline": { "type": "string" },
+            "aspect_ratios": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "timeline_payload": {
+      "type": "object",
+      "required": ["fps", "total_frames", "props", "keyframes", "camera_keys", "sfx_keys"],
+      "properties": {
+        "fps": { "const": 24 },
+        "total_frames": { "type": "integer", "minimum": 240, "maximum": 288 },
+        "props": { "type": "array" },
+        "keyframes": { "type": "array" },
+        "camera_keys": { "type": "array" },
+        "sfx_keys": { "type": "array" }
+      }
+    }
+  }
+}

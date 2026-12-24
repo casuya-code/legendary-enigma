@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Animation Helper — Trend Director</title>
+  <meta name="description" content="24/7 trend collector + director coach + studio bridge helper for the 2D Stickman Animation Studio." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Animationhelper</div>
+          <div class="brand-sub">Trend → Direction → Studio</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Sections">
+        <button class="nav-item active" data-nav="trends">
+          <span class="nav-dot"></span>
+          <span class="nav-label">Trends</span>
+          <span class="nav-meta" id="navTrendCount">0</span>
+        </button>
+        <button class="nav-item" data-nav="director">
+          <span class="nav-dot"></span>
+          <span class="nav-label">Director</span>
+          <span class="nav-meta" id="navMode">no-key</span>
+        </button>
+        <button class="nav-item" data-nav="bridge">
+          <span class="nav-dot"></span>
+          <span class="nav-label">Bridge</span>
+          <span class="nav-meta" id="navBridge">idle</span>
+        </button>
+        <button class="nav-item" data-nav="settings">
+          <span class="nav-dot"></span>
+          <span class="nav-label">Settings</span>
+          <span class="nav-meta" id="navKey">key off</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="rail-foot-label">Pipeline</div>
+        <div class="pipeline">
+          <div class="pipe-step"><span class="pipe-num">A</span><span>Collect</span></div>
+          <div class="pipe-line"></div>
+          <div class="pipe-step"><span class="pipe-num">B</span><span>Direct</span></div>
+          <div class="pipe-line"></div>
+          <div class="pipe-step"><span class="pipe-num">C</span><span>Send</span></div>
+        </div>
+        <div class="rail-note">Separate helper app. Studio receives packets only.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-kicker">24/7 automation helper</div>
+          <h1 class="page-title">Director Coach Console</h1>
+          <p class="page-sub">Reads cached trends, builds a deep scene packet, and sends it to the 2D Stickman Studio.</p>
+        </div>
+        <div class="topbar-right">
+          <div class="status-pill" id="cacheStatusPill" title="Trend cache status">
+            <span class="status-dot" id="cacheStatusDot"></span>
+            <span class="status-text" id="cacheStatusText">Cache not loaded</span>
+          </div>
+          <button class="btn btn-secondary" id="btnRefreshCache" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 17v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 9m0 3a8 8 0 0 0 13.66 5.66L20 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            Refresh cache
+          </button>
+        </div>
+      </header>
+
+      <div class="page active" data-page="trends" id="page-trends">
+        <section class="stats-grid" aria-label="Status summary">
+        <div class="stat-card">
+          <div class="stat-label">Cache updated</div>
+          <div class="stat-value" id="statUpdated">—</div>
+          <div class="stat-detail" id="statUpdatedAge">Load trends_cache.json</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sources</div>
+          <div class="stat-value" id="statSources">0</div>
+          <div class="stat-detail" id="statSourcesList">No source data</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Selected trend</div>
+          <div class="stat-value stat-value-sm" id="statTrend">None</div>
+          <div class="stat-detail" id="statTrendMeta">Pick a trend to direct</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Packet status</div>
+          <div class="stat-value stat-value-sm" id="statPacket">Draft</div>
+          <div class="stat-detail" id="statPacketMeta">No scene packet generated</div>
+        </div>
+      </section>
+
+        <section class="panel panel-trends" id="panel-trends">
+          <div class="panel-head">
+            <div>
+              <div class="panel-kicker">Part A output</div>
+              <h2 class="panel-title">Trend cache</h2>
+            </div>
+            <div class="panel-head-actions">
+              <label class="search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <input id="trendSearch" class="search-input" type="search" placeholder="Filter trends..." />
+              </label>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="trend-list" id="trendList" aria-label="Trends" aria-live="polite">
+              <div class="empty-state" id="trendsEmpty">
+                <div class="empty-icon">◎</div>
+                <div class="empty-title">No trends loaded</div>
+                <div class="empty-text">Load <code>data/trends_cache.json</code> or set a cache URL in Settings.</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <div class="meta-line" id="cacheMeta">Cache: ./data/trends_cache.json</div>
+            <div class="meta-line muted" id="cacheWindow">Window: —</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page" data-page="director" id="page-director">
+        <section class="panel panel-director" id="panel-director">
+          <div class="panel-head">
+            <div>
+              <div class="panel-kicker">Part B</div>
+              <h2 class="panel-title">Director Coach</h2>
+            </div>
+            <div class="panel-head-actions">
+              <div class="segmented" role="radiogroup" aria-label="Generation mode">
+                <label class="seg"><input type="radio" name="genMode" value="gemini" id="modeGemini" /><span>Gemini key</span></label>
+                <label class="seg"><input type="radio" name="genMode" value="prompt" id="modePrompt" checked /><span>No-key prompt</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="panel-body director-body">
+            <div class="director-grid">
+              <div class="field-card">
+                <div class="field-card-head">
+                  <label class="field-label" for="trendContext">Selected trend / context</label>
+                  <span class="field-hint" id="trendContextHint">auto-filled from trend</span>
+                </div>
+                <textarea id="trendContext" class="input textarea" rows="5" placeholder="Select a trend from the left, or type a manual trend/context here..."></textarea>
+              </div>
+
+              <div class="field-card">
+                <div class="field-card-head">
+                  <label class="field-label" for="creativeBrief">Creative constraint (optional)</label>
+                  <span class="field-hint">extra direction</span>
+                </div>
+                <textarea id="creativeBrief" class="input textarea" rows="5" placeholder="e.g. Swahili punchline, office setting, use laptop prop, high-energy hook, no text on screen..."></textarea>
+              </div>
+            </div>
+
+            <div class="actions-row">
+              <button class="btn btn-primary" id="btnBuildPrompt" type="button">Build director prompt</button>
+              <button class="btn btn-secondary" id="btnGenerate" type="button">Generate with Gemini</button>
+              <button class="btn btn-secondary" id="btnCopyPrompt" type="button">Copy prompt</button>
+              <button class="btn btn-secondary" id="btnValidate" type="button">Validate JSON</button>
+              <div class="actions-spacer"></div>
+              <button class="btn btn-ghost" id="btnResetUsed" type="button" title="Clear used trends/props anti-repetition memory">Reset anti-repeat</button>
+            </div>
+
+            <div class="output-grid">
+              <div class="field-card output-card">
+                <div class="field-card-head">
+                  <label class="field-label" for="promptOutput">Director prompt (LLM input)</label>
+                  <div class="field-actions">
+                    <span class="field-hint" id="promptMeta">0 chars</span>
+                  </div>
+                </div>
+                <textarea id="promptOutput" class="input textarea mono" rows="14" placeholder="The full structured prompt will appear here. In no-key mode, copy this into Gemini/ChatGPT."></textarea>
+              </div>
+
+              <div class="field-card output-card">
+                <div class="field-card-head">
+                  <label class="field-label" for="jsonOutput">Scene packet JSON (studio-ready)</label>
+                  <div class="field-actions">
+                    <button class="btn-link" id="btnLoadSample" type="button">Load sample</button>
+                    <span class="field-hint" id="jsonMeta">not validated</span>
+                  </div>
+                </div>
+                <textarea id="jsonOutput" class="input textarea mono" rows="14" placeholder="Paste LLM JSON here, or generate with Gemini. Must match the scene-packet schema."></textarea>
+              </div>
+            </div>
+
+            <div class="validation-bar" id="validationBar" role="status" aria-live="polite">
+              <span class="validation-icon" id="validationIcon">&#9679;</span>
+              <span class="validation-text" id="validationText">Validation: waiting for a scene packet.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="page" data-page="bridge" id="page-bridge">
+        <section class="panel panel-bridge" id="panel-bridge">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">Part C</div>
+            <h2 class="panel-title">Studio bridge</h2>
+          </div>
+          <div class="panel-head-actions">
+            <div class="bridge-target">
+              <span class="bridge-target-label">Target</span>
+              <code class="bridge-target-value" id="bridgeTargetLabel">not set</code>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body bridge-body">
+          <div class="bridge-actions">
+            <button class="btn btn-primary" id="btnSendStudio" type="button">Send to Studio</button>
+            <button class="btn btn-secondary" id="btnOpenStudio" type="button">Open Studio</button>
+            <button class="btn btn-secondary" id="btnDownloadJson" type="button">Download JSON</button>
+            <button class="btn btn-secondary" id="btnCopyJson" type="button">Copy JSON</button>
+            <div class="actions-spacer"></div>
+            <div class="ack-pill" id="ackPill">
+              <span class="status-dot" id="ackDot"></span>
+              <span id="ackText">No ACK yet</span>
+            </div>
+          </div>
+          <div class="bridge-grid">
+            <div class="field-card">
+              <div class="field-card-head">
+                <span class="field-label">Delivery log</span>
+                <button class="btn-link" id="btnClearLog" type="button">Clear</button>
+              </div>
+              <div class="log" id="deliveryLog" aria-live="polite">
+                <div class="log-empty">Bridge events will appear here.</div>
+              </div>
+            </div>
+            <div class="field-card">
+              <div class="field-card-head">
+                <span class="field-label">Packet summary</span>
+                <span class="field-hint">what Studio will receive</span>
+              </div>
+              <div class="summary" id="packetSummary">
+                <div class="summary-row"><span class="summary-k">scene_id</span><span class="summary-v" id="sumSceneId">—</span></div>
+                <div class="summary-row"><span class="summary-k">trend</span><span class="summary-v" id="sumTrend">—</span></div>
+                <div class="summary-row"><span class="summary-k">fps / frames</span><span class="summary-v" id="sumFrames">—</span></div>
+                <div class="summary-row"><span class="summary-k">beats</span><span class="summary-v" id="sumBeats">—</span></div>
+                <div class="summary-row"><span class="summary-k">payload keys</span><span class="summary-v" id="sumPayload">—</span></div>
+                <div class="summary-row"><span class="summary-k">validation</span><span class="summary-v" id="sumValidation">not validated</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <div class="page" data-page="settings" id="page-settings">
+        <section class="panel panel-settings" id="panel-settings">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">Config</div>
+            <h2 class="panel-title">Settings</h2>
+          </div>
+          <div class="panel-head-actions">
+            <span class="field-hint">Stored locally in this browser only</span>
+          </div>
+        </div>
+        <div class="panel-body settings-body">
+          <div class="settings-grid">
+            <div class="field-card">
+              <div class="field-card-head">
+                <label class="field-label" for="settingCacheUrl">Trends cache URL</label>
+                <span class="field-hint">static JSON</span>
+              </div>
+              <input id="settingCacheUrl" class="input" type="url" placeholder="./data/trends_cache.json" />
+              <div class="field-help">Default reads the local published cache. Use a GitHub Pages/raw URL when deployed.</div>
+            </div>
+            <div class="field-card">
+              <div class="field-card-head">
+                <label class="field-label" for="settingStudioUrl">Studio URL</label>
+                <span class="field-hint">postMessage target</span>
+              </div>
+              <input id="settingStudioUrl" class="input" type="url" placeholder="https://your-studio-domain.example" />
+              <div class="field-help">The studio page to open/send to. Must match the allowed origin.</div>
+            </div>
+            <div class="field-card">
+              <div class="field-card-head">
+                <label class="field-label" for="settingStudioOrigin">Allowed studio origin</label>
+                <span class="field-hint">safety allowlist</span>
+              </div>
+              <input id="settingStudioOrigin" class="input" type="text" placeholder="https://your-studio-domain.example" />
+              <div class="field-help">ACKs/messages are trusted only from this origin. Never use <code>*</code>.</div>
+            </div>
+            <div class="field-card">
+              <div class="field-card-head">
+                <label class="field-label" for="settingGeminiKey">Gemini API key (optional)</label>
+                <span class="field-hint" id="geminiKeyStatus">not set</span>
+              </div>
+              <div class="input-row">
+                <input id="settingGeminiKey" class="input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+                <button class="btn btn-secondary btn-small" id="btnToggleKey" type="button">Show</button>
+              </div>
+              <div class="field-help">Mode A only. Stored in browser localStorage. Never committed or sent to Studio.</div>
+            </div>
+          </div>
+          <div class="actions-row">
+            <button class="btn btn-primary" id="btnSaveSettings" type="button">Save settings</button>
+            <button class="btn btn-secondary" id="btnClearKey" type="button">Clear API key</button>
+            <div class="actions-spacer"></div>
+            <span class="field-hint" id="settingsSaved">—</span>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <footer class="footer">
+        <span>Animationhelper is separate from the studio. It sends a validated scene packet; the studio decides how to import it.</span>
+        <span class="footer-right" id="appVersion">scene-packet v1.0</span>
+      </footer>
+
+    </main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

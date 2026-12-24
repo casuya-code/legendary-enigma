@@ -1,0 +1,672 @@
+import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed } from './storage.js';
+import { loadTrendsCache, formatAge, formatDateTime, escapeHtml } from './trends.js';
+import { buildDirectorPrompt, generateWithGemini, buildSceneId } from './director.js';
+import { validateScenePacket, safeParseJson } from './schema.js';
+import { initBridgeSender, openStudio, sendScenePacket, normalizeOrigin, getBridgeState } from './bridge-sender.js';
+
+const state = {
+  settings: loadSettings(),
+  cache: null,
+  trends: [],
+  selectedTrendId: null,
+  lastValidation: null
+};
+
+const els = {};
+
+document.addEventListener('DOMContentLoaded', init);
+
+function init() {
+  bindEls();
+  bindNav();
+  bindEvents();
+  applySettingsToUi();
+  initBridgeSender({ onLog: addLog, onAck: handleAck });
+  updateBridgeTarget();
+  updateModeUi();
+  refreshUsedHint();
+  const initial = (location.hash || '#trends').replace('#', '');
+  showPage(['trends', 'director', 'bridge', 'settings'].includes(initial) ? initial : 'trends');
+  loadCache().catch((err) => {
+    setCacheStatus('err', 'Cache load failed');
+    addLog(`Cache load failed: ${err.message}`, 'err');
+    renderTrends();
+  });
+  renderPacketSummary(null);
+  setValidationState('idle', 'Validation: waiting for a scene packet.');
+}
+
+function bindEls() {
+  const ids = [
+    'navTrendCount','navMode','navBridge','navKey',
+    'cacheStatusPill','cacheStatusDot','cacheStatusText','btnRefreshCache',
+    'statUpdated','statUpdatedAge','statSources','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
+    'trendSearch','trendList','cacheMeta','cacheWindow',
+    'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
+    'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
+    'bridgeTargetLabel','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
+    'sumSceneId','sumTrend','sumFrames','sumBeats','sumPayload','sumValidation',
+    'settingCacheUrl','settingStudioUrl','settingStudioOrigin','settingGeminiKey','geminiKeyStatus','btnToggleKey','btnSaveSettings','btnClearKey','settingsSaved'
+  ];
+  for (const id of ids) els[id] = document.getElementById(id);
+}
+
+function bindNav() {
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = btn.getAttribute('data-nav');
+      showPage(name);
+    });
+  });
+}
+
+function showPage(name) {
+  document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-nav') === name));
+  document.querySelectorAll('[data-page]').forEach((p) => p.classList.toggle('active', p.getAttribute('data-page') === name));
+  // keep URL hash in sync for refresh/deep-link
+  try { history.replaceState(null, '', `#${name}`); } catch (_) {}
+}
+
+function bindEvents() {
+  els.btnRefreshCache.addEventListener('click', () => {
+    loadCache().catch((err) => {
+      setCacheStatus('err', 'Cache load failed');
+      addLog(`Cache load failed: ${err.message}`, 'err');
+    });
+  });
+  els.trendSearch.addEventListener('input', renderTrends);
+
+  document.querySelectorAll('input[name="genMode"]').forEach((r) => {
+    r.addEventListener('change', () => {
+      state.settings.mode = r.value;
+      saveSettings({ mode: r.value });
+      updateModeUi();
+    });
+  });
+
+  els.btnBuildPrompt.addEventListener('click', onBuildPrompt);
+  els.btnGenerate.addEventListener('click', onGenerate);
+  els.btnCopyPrompt.addEventListener('click', () => copyText(els.promptOutput.value, 'Prompt copied.'));
+  els.btnValidate.addEventListener('click', onValidate);
+  els.btnLoadSample.addEventListener('click', loadSamplePacket);
+  els.btnResetUsed.addEventListener('click', () => {
+    resetUsed();
+    refreshUsedHint();
+    addLog('Anti-repetition memory cleared (used trends/props).', 'warn');
+  });
+
+  els.promptOutput.addEventListener('input', updatePromptMeta);
+  els.jsonOutput.addEventListener('input', () => {
+    updateJsonMeta(null);
+    renderPacketSummary(tryParsePacket(els.jsonOutput.value));
+  });
+
+  els.btnOpenStudio.addEventListener('click', onOpenStudio);
+  els.btnSendStudio.addEventListener('click', onSendStudio);
+  els.btnDownloadJson.addEventListener('click', onDownloadJson);
+  els.btnCopyJson.addEventListener('click', () => copyText(els.jsonOutput.value, 'Scene packet JSON copied.'));
+  els.btnClearLog.addEventListener('click', () => { els.deliveryLog.innerHTML = '<div class="log-empty">Bridge events will appear here.</div>'; });
+
+  els.btnSaveSettings.addEventListener('click', onSaveSettings);
+  els.btnClearKey.addEventListener('click', () => {
+    state.settings = clearGeminiKey();
+    els.settingGeminiKey.value = '';
+    updateKeyStatus();
+    addLog('Gemini API key cleared from localStorage.', 'warn');
+    flashSettingsSaved('Key cleared');
+  });
+  els.btnToggleKey.addEventListener('click', () => {
+    const isPass = els.settingGeminiKey.type === 'password';
+    els.settingGeminiKey.type = isPass ? 'text' : 'password';
+    els.btnToggleKey.textContent = isPass ? 'Hide' : 'Show';
+  });
+}
+
+function applySettingsToUi() {
+  els.settingCacheUrl.value = state.settings.trendsCacheUrl || './data/trends_cache.json';
+  els.settingStudioUrl.value = state.settings.studioUrl || '';
+  els.settingStudioOrigin.value = state.settings.studioOrigin || '';
+  els.settingGeminiKey.value = state.settings.geminiKey || '';
+  const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
+  document.getElementById(mode === 'gemini' ? 'modeGemini' : 'modePrompt').checked = true;
+  updateKeyStatus();
+  updateBridgeTarget();
+}
+
+function updateModeUi() {
+  const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
+  els.navMode.textContent = mode === 'gemini' ? 'gemini' : 'no-key';
+  els.btnGenerate.disabled = false; // keep clickable but show clear error
+  els.btnGenerate.title = mode === 'gemini'
+    ? 'Generate scene packet using your Gemini API key'
+    : 'Switch to Gemini key mode or use Copy prompt (no-key mode)';
+}
+
+function updateKeyStatus() {
+  const has = !!(state.settings.geminiKey && state.settings.geminiKey.trim());
+  els.geminiKeyStatus.textContent = has ? 'set (local only)' : 'not set';
+  els.navKey.textContent = has ? 'key set' : 'key off';
+}
+
+function updateBridgeTarget() {
+  const url = state.settings.studioUrl || '';
+  const origin = state.settings.studioOrigin || (url ? safeOrigin(url) : '');
+  els.bridgeTargetLabel.textContent = origin || url || 'not set';
+}
+
+function safeOrigin(url) {
+  try { return normalizeOrigin(url); } catch { return ''; }
+}
+
+async function loadCache() {
+  const url = (els.settingCacheUrl?.value || state.settings.trendsCacheUrl || './data/trends_cache.json').trim();
+  setCacheStatus('loading', 'Loading cache...');
+  const cache = await loadTrendsCache(url);
+  state.cache = cache;
+  state.trends = cache.trends;
+  if (!state.selectedTrendId && state.trends.length) state.selectedTrendId = state.trends[0].id;
+  // if selected no longer exists, keep selection if manual, else pick first
+  if (state.selectedTrendId && !state.trends.find(t => t.id === state.selectedTrendId) && state.trends.length) {
+    state.selectedTrendId = state.trends[0].id;
+  }
+  renderTrends();
+  renderCacheMeta();
+  setCacheStatus('ok', `Loaded ${cache.trends.length} trends`);
+  addLog(`Loaded trend cache (${cache.trends.length} trends) from ${cache.sourceUrl}.`, 'ok');
+}
+
+function setCacheStatus(kind, text) {
+  els.cacheStatusText.textContent = text;
+  els.cacheStatusDot.className = 'status-dot' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'loading' ? ' warn' : '');
+}
+
+function renderCacheMeta() {
+  const c = state.cache;
+  if (!c) return;
+  els.cacheMeta.textContent = `Cache: ${c.sourceUrl}`;
+  els.cacheWindow.textContent = `Window: ${c.window_hours ?? '—'}h`;
+  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : '—';
+  const age = formatAge(c.updated_at);
+  els.statUpdatedAge.textContent = c.updated_at ? `Updated ${age}` : 'No updated_at in cache';
+  // stale warning
+  if (c.updated_at) {
+    const ageMs = Date.now() - Date.parse(c.updated_at);
+    if (ageMs > 6 * 60 * 60 * 1000) {
+      els.statUpdatedAge.textContent = `Updated ${age} (stale)`;
+      setCacheStatus('ok', `Loaded ${c.trends.length} trends (stale)`);
+      els.cacheStatusDot.className = 'status-dot warn';
+    }
+  }
+  els.statSources.textContent = String(c.sources_used.length);
+  els.statSourcesList.textContent = c.sources_used.length ? c.sources_used.join(', ') : 'No source metadata';
+  els.navTrendCount.textContent = String(c.trends.length);
+}
+
+function renderTrends() {
+  const q = (els.trendSearch.value || '').trim().toLowerCase();
+  const items = state.trends.filter((t) => {
+    if (!q) return true;
+    return `${t.title} ${t.snippet} ${t.source} ${t.region}`.toLowerCase().includes(q);
+  });
+
+  if (!items.length) {
+    els.trendList.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">◎</div>
+        <div class="empty-title">${state.trends.length ? 'No matching trends' : 'No trends loaded'}</div>
+        <div class="empty-text">${state.trends.length ? 'Try a different filter.' : 'Load <code>data/trends_cache.json</code> or set a cache URL in Settings.'}</div>
+      </div>`;
+    renderSelectedTrend();
+    return;
+  }
+
+  els.trendList.innerHTML = items.map((t) => {
+    const selected = t.id === state.selectedTrendId ? ' selected' : '';
+    const vel = typeof t.velocity === 'number' ? t.velocity : 0;
+    const velClass = vel > 0 ? '' : vel < 0 ? ' neg' : ' flat';
+    const velText = vel > 0 ? `+${vel}` : `${vel}`;
+    return `
+      <button type="button" class="trend-item${selected}" data-trend-id="${escapeHtml(t.id)}">
+        <div class="trend-rank">#${escapeHtml(String(t.rank))}</div>
+        <div class="trend-main">
+          <div class="trend-title">${escapeHtml(t.title)}</div>
+          <div class="trend-snippet">${escapeHtml(t.snippet || 'No snippet')}</div>
+          <div class="trend-tags">
+            <span class="tag tag-region">${escapeHtml(t.region)}</span>
+            <span class="tag">${escapeHtml(t.source)}</span>
+          </div>
+        </div>
+        <div class="trend-score">
+          <span class="score-num">${escapeHtml(String(t.score))}</span>
+          <span class="score-vel${velClass}">${escapeHtml(velText)} vel</span>
+        </div>
+      </button>`;
+  }).join('');
+
+  els.trendList.querySelectorAll('[data-trend-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selectedTrendId = btn.getAttribute('data-trend-id');
+      renderTrends();
+      fillTrendContext();
+    });
+  });
+
+  renderSelectedTrend();
+}
+
+function getSelectedTrend() {
+  return state.trends.find((t) => t.id === state.selectedTrendId) || null;
+}
+
+function renderSelectedTrend() {
+  const t = getSelectedTrend();
+  if (!t) {
+    els.statTrend.textContent = 'None';
+    els.statTrendMeta.textContent = state.trends.length ? 'Pick a trend to direct' : 'Load cache to see trends';
+    return;
+  }
+  els.statTrend.textContent = t.title;
+  els.statTrendMeta.textContent = `${t.region} · ${t.source} · score ${t.score}`;
+}
+
+function fillTrendContext() {
+  const t = getSelectedTrend();
+  if (!t) return;
+  const lines = [
+    `Trend: ${t.title}`,
+    `ID: ${t.id}`,
+    `Region: ${t.region}`,
+    `Source: ${t.source}`,
+    `Score: ${t.score}`,
+    `Velocity: ${t.velocity}`,
+    `Snippet: ${t.snippet || ''}`
+  ];
+  // Only auto-fill if empty or previously auto-filled.
+  const current = els.trendContext.value.trim();
+  const wasAuto = els.trendContext.dataset.autofill === '1';
+  if (!current || wasAuto) {
+    els.trendContext.value = lines.join('\n');
+    els.trendContext.dataset.autofill = '1';
+  }
+  els.trendContextHint.textContent = 'selected from cache';
+}
+
+function onBuildPrompt() {
+  const t = getSelectedTrend();
+  if (t) markTrendUsed(t.id);
+  const used = loadUsed();
+  const prompt = buildDirectorPrompt({
+    trend: t,
+    creativeBrief: els.creativeBrief.value,
+    used,
+    mode: state.settings.mode
+  });
+  els.promptOutput.value = prompt;
+  // mark manual edits as not auto-fill
+  els.trendContext.dataset.autofill = '0';
+  updatePromptMeta();
+  addLog(`Director prompt built for "${t ? t.title : 'manual trend'}".`, 'ok');
+  setValidationState('idle', 'Prompt built. Generate with Gemini or copy the prompt to an LLM, then paste/validate JSON.');
+}
+
+async function onGenerate() {
+  const mode = state.settings.mode;
+  if (mode !== 'gemini') {
+    setValidationState('warn', 'No-key mode is active. Build/copy the prompt and paste the LLM JSON back, or switch to Gemini key mode.');
+    addLog('Generate clicked while in no-key mode.', 'warn');
+    return;
+  }
+  const apiKey = (els.settingGeminiKey.value || state.settings.geminiKey || '').trim();
+  if (!apiKey) {
+    setValidationState('err', 'Gemini API key is missing. Add it in Settings or use No-key prompt mode.');
+    addLog('Gemini generation blocked: missing API key.', 'err');
+    return;
+  }
+  if (!els.promptOutput.value.trim()) onBuildPrompt();
+  const prompt = els.promptOutput.value.trim();
+  const model = (state.settings.geminiModel || 'gemini-2.0-flash').trim();
+
+  els.btnGenerate.disabled = true;
+  els.btnGenerate.textContent = 'Generating...';
+  setValidationState('warn', `Calling Gemini (${model})...`);
+  addLog(`Calling Gemini model ${model}...`, 'warn');
+  try {
+    const jsonText = await generateWithGemini({ apiKey, model, prompt });
+    els.jsonOutput.value = jsonText;
+    updateJsonMeta(null);
+    const parsed = tryParsePacket(jsonText);
+    renderPacketSummary(parsed);
+    onValidate();
+    addLog('Gemini response received and JSON extracted.', 'ok');
+  } catch (err) {
+    setValidationState('err', `Gemini error: ${err.message}`);
+    addLog(`Gemini error: ${err.message}`, 'err');
+  } finally {
+    els.btnGenerate.disabled = false;
+    els.btnGenerate.textContent = 'Generate with Gemini';
+  }
+}
+
+function onValidate() {
+  const raw = els.jsonOutput.value.trim();
+  if (!raw) {
+    setValidationState('warn', 'No JSON to validate. Paste a scene packet or generate one.');
+    state.lastValidation = null;
+    renderPacketSummary(null);
+    updateJsonMeta(null);
+    return null;
+  }
+  const parsed = safeParseJson(raw);
+  if (!parsed.ok) {
+    setValidationState('err', `Invalid JSON: ${parsed.error}`);
+    state.lastValidation = { ok: false, errors: [parsed.error], warnings: [] };
+    renderPacketSummary(null);
+    updateJsonMeta({ ok: false, errors: 1, warnings: 0 });
+    return null;
+  }
+  const result = validateScenePacket(parsed.value);
+  state.lastValidation = result;
+  renderPacketSummary(parsed.value);
+  updateJsonMeta(result);
+
+  if (result.ok && result.warnings.length === 0) {
+    setValidationState('ok', 'Validation passed. Packet is ready to send or download.');
+    addLog(`Packet validated OK (${parsed.value.scene_id || 'no scene_id'}).`, 'ok');
+  } else if (result.ok) {
+    setValidationState('warn', `Validation passed with ${result.warnings.length} warning(s): ${result.warnings[0]}`);
+    addLog(`Packet validated with warnings: ${result.warnings[0]}`, 'warn');
+  } else {
+    const msg = result.errors[0];
+    const more = result.errors.length > 1 ? ` (+${result.errors.length - 1} more)` : '';
+    setValidationState('err', `Validation failed: ${msg}${more}`);
+    addLog(`Validation failed: ${msg}`, 'err');
+  }
+
+  // collect props used for anti-repetition when packet is valid
+  if (result.ok) {
+    const props = Array.isArray(parsed.value?.timeline_payload?.props)
+      ? parsed.value.timeline_payload.props.map(p => (p && (p.id || p.label || p.type)) || '').filter(Boolean)
+      : [];
+    if (props.length) markPropsUsed(props);
+    if (parsed.value?.source_trend?.id) markTrendUsed(parsed.value.source_trend.id);
+    refreshUsedHint();
+  }
+  return result.ok ? parsed.value : null;
+}
+
+function setValidationState(kind, text) {
+  els.validationBar.className = 'validation-bar' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
+  els.validationIcon.textContent = kind === 'ok' ? '✓' : kind === 'err' ? '✕' : kind === 'warn' ? '!' : '●';
+  els.validationText.textContent = text;
+}
+
+function updatePromptMeta() {
+  const n = els.promptOutput.value.length;
+  els.promptMeta.textContent = `${n.toLocaleString()} chars`;
+}
+
+function updateJsonMeta(result) {
+  if (!result) {
+    const n = els.jsonOutput.value.trim().length;
+    els.jsonMeta.textContent = n ? 'not validated' : 'empty';
+    return;
+  }
+  if (result.ok) {
+    els.jsonMeta.textContent = result.warnings.length ? `valid (${result.warnings.length} warnings)` : 'valid';
+  } else {
+    els.jsonMeta.textContent = `invalid (${result.errors.length} errors)`;
+  }
+}
+
+function tryParsePacket(text) {
+  const p = safeParseJson(text.trim());
+  return p.ok && p.value && typeof p.value === 'object' ? p.value : null;
+}
+
+function renderPacketSummary(packet) {
+  const p = packet;
+  els.sumSceneId.textContent = p?.scene_id || '—';
+  els.sumTrend.textContent = p?.source_trend?.title || '—';
+  const fps = p?.timeline_payload?.fps;
+  const frames = p?.timeline_payload?.total_frames;
+  els.sumFrames.textContent = (fps || frames) ? `${fps ?? '—'} fps / ${frames ?? '—'} frames` : '—';
+  const beats = p?.deep_direction?.beats?.length;
+  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : '—';
+  if (p?.timeline_payload) {
+    const tl = p.timeline_payload;
+    const parts = ['props','keyframes','camera_keys','sfx_keys'].map(k => `${k}:${Array.isArray(tl[k]) ? tl[k].length : 0}`);
+    els.sumPayload.textContent = parts.join(' · ');
+  } else {
+    els.sumPayload.textContent = '—';
+  }
+  if (!els.jsonOutput.value.trim()) {
+    els.sumValidation.textContent = 'empty';
+    els.statPacket.textContent = 'Draft';
+    els.statPacketMeta.textContent = 'No scene packet generated';
+  } else if (state.lastValidation) {
+    els.sumValidation.textContent = state.lastValidation.ok
+      ? (state.lastValidation.warnings.length ? `valid (${state.lastValidation.warnings.length} warnings)` : 'valid')
+      : `invalid (${state.lastValidation.errors.length} errors)`;
+    els.statPacket.textContent = state.lastValidation.ok ? 'Valid' : 'Invalid';
+    els.statPacketMeta.textContent = state.lastValidation.ok ? (p?.scene_id || 'Ready to send') : state.lastValidation.errors[0];
+  } else {
+    els.sumValidation.textContent = 'not validated';
+    els.statPacket.textContent = 'Unvalidated';
+    els.statPacketMeta.textContent = 'Validate before sending';
+  }
+}
+
+function onOpenStudio() {
+  try {
+    syncSettingsFromInputs(false);
+    const url = state.settings.studioUrl || els.settingStudioUrl.value.trim();
+    if (!url) throw new Error('Studio URL is not set. Configure it in Settings.');
+    openStudio(url);
+    setAck('warn', 'Studio opened. Waiting for ACK after send...');
+  } catch (err) {
+    addLog(err.message, 'err');
+    setAck('err', 'Open failed');
+  }
+}
+
+function onSendStudio() {
+  try {
+    syncSettingsFromInputs(false);
+    const raw = els.jsonOutput.value.trim();
+    if (!raw) throw new Error('No scene packet JSON to send.');
+
+    // Validate before send
+    const parsed = safeParseJson(raw);
+    if (!parsed.ok) throw new Error(`Invalid JSON: ${parsed.error}`);
+    const validation = validateScenePacket(parsed.value);
+    state.lastValidation = validation;
+    renderPacketSummary(parsed.value);
+    updateJsonMeta(validation);
+    if (!validation.ok) {
+      setValidationState('err', `Cannot send: ${validation.errors[0]}`);
+      throw new Error(`Packet failed validation: ${validation.errors[0]}`);
+    }
+    if (validation.warnings.length) {
+      addLog(`Sending with warnings: ${validation.warnings[0]}`, 'warn');
+    }
+
+    const result = sendScenePacket({
+      packetJson: raw,
+      studioUrl: state.settings.studioUrl || els.settingStudioUrl.value.trim(),
+      studioOrigin: state.settings.studioOrigin || els.settingStudioOrigin.value.trim()
+    });
+    setAck('warn', `Sent ${result.sceneId}. Waiting for ACK...`);
+    els.navBridge.textContent = 'sent';
+  } catch (err) {
+    addLog(err.message, 'err');
+    setAck('err', 'Send failed');
+    els.navBridge.textContent = 'error';
+  }
+}
+
+function handleAck({ ok, status, sceneId, error }) {
+  if (ok) {
+    setAck('ok', `ACK: ${status} (${sceneId || 'scene'})`);
+    els.navBridge.textContent = 'acked';
+    els.statPacket.textContent = 'Delivered';
+    els.statPacketMeta.textContent = `Studio ACK received for ${sceneId || 'scene'}`;
+  } else {
+    setAck('err', `NACK/error: ${error || status || 'unknown'}`);
+    els.navBridge.textContent = 'error';
+  }
+}
+
+function setAck(kind, text) {
+  els.ackDot.className = 'status-dot' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
+  els.ackText.textContent = text;
+}
+
+function addLog(message, level = '') {
+  const empty = els.deliveryLog.querySelector('.log-empty');
+  if (empty) empty.remove();
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const time = document.createElement('span');
+  time.className = 'log-time';
+  time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const msg = document.createElement('span');
+  msg.className = 'log-msg' + (level ? ` ${level}` : '');
+  msg.textContent = message;
+  entry.append(time, msg);
+  els.deliveryLog.prepend(entry);
+  // keep log bounded
+  const entries = els.deliveryLog.querySelectorAll('.log-entry');
+  if (entries.length > 80) entries[entries.length - 1].remove();
+}
+
+function onDownloadJson() {
+  const raw = els.jsonOutput.value.trim();
+  if (!raw) { addLog('No JSON to download.', 'warn'); return; }
+  const parsed = safeParseJson(raw);
+  const name = (parsed.ok && parsed.value?.scene_id) ? parsed.value.scene_id : `scene-packet-${Date.now()}`;
+  const blob = new Blob([raw], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${name}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  addLog(`Downloaded ${name}.json.`, 'ok');
+}
+
+async function copyText(text, successMsg) {
+  const value = (text || '').trim();
+  if (!value) { addLog('Nothing to copy.', 'warn'); return; }
+  try {
+    await navigator.clipboard.writeText(value);
+    addLog(successMsg, 'ok');
+  } catch {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    addLog(successMsg, 'ok');
+  }
+}
+
+function onSaveSettings() {
+  syncSettingsFromInputs(true);
+  flashSettingsSaved('Saved');
+  addLog('Settings saved to localStorage.', 'ok');
+}
+
+function syncSettingsFromInputs(persist) {
+  const patch = {
+    trendsCacheUrl: els.settingCacheUrl.value.trim() || './data/trends_cache.json',
+    studioUrl: els.settingStudioUrl.value.trim(),
+    studioOrigin: els.settingStudioOrigin.value.trim(),
+    geminiKey: els.settingGeminiKey.value.trim(),
+    mode: document.querySelector('input[name="genMode"]:checked')?.value || 'prompt'
+  };
+  // normalize origin if studioOrigin is empty but URL is set
+  if (!patch.studioOrigin && patch.studioUrl) {
+    patch.studioOrigin = safeOrigin(patch.studioUrl);
+    els.settingStudioOrigin.value = patch.studioOrigin;
+  }
+  state.settings = persist ? saveSettings(patch) : { ...state.settings, ...patch };
+  if (persist) saveSettings(patch);
+  updateKeyStatus();
+  updateModeUi();
+  updateBridgeTarget();
+}
+
+function flashSettingsSaved(msg) {
+  els.settingsSaved.textContent = `${msg} at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function refreshUsedHint() {
+  const used = loadUsed();
+  const nT = used.trends.length;
+  const nP = used.props.length;
+  els.btnResetUsed.title = `Clear anti-repetition memory (${nT} trends, ${nP} props)`;
+}
+
+function loadSamplePacket() {
+  const t = getSelectedTrend() || { id: 'manual', title: 'Manual trend', region: 'GLOBAL', score: 0 };
+  const sceneId = buildSceneId(t.title);
+  const sample = {
+    protocol: 'stickman-studio-bus',
+    version: '1.0',
+    event: 'DIRECTOR_SCENE_READY',
+    scene_id: sceneId,
+    timestamp: new Date().toISOString(),
+    source_trend: { id: t.id, title: t.title, region: t.region, score: t.score },
+    deep_direction: {
+      visual_metaphor: 'A rising fuel-price pump turns into a heavy barbell the stickman must lift while the ground (cost of living) cracks underneath.',
+      hook_psychology: 'First 2 seconds show an exaggerated price jump and a near-fall, creating instant recognition + tension before the punchline.',
+      beats: [
+        { beat: 1, name: 'The Hook', frames: [0, 60], action_detail: 'Stickman walks in confident, sees fuel pump price slam upward; head snaps, body recoil (anticipation).', rig_cues: 'head snap, spineCtrl lean back, lHa/rHa reach; foot pin lFo/rFo.', camera: { zoom: 1.15, shake: 0 }, sfx: [{ frame: 8, cue: 'whoosh' }, { frame: 24, cue: 'price_ding' }] },
+        { beat: 2, name: 'Escalation', frames: [61, 132], action_detail: 'Pump grows heavy; stickman lifts with strain, knees wobble, smear on fast pull.', rig_cues: 'lEl/rEl pole flip for lift, lKn/rKn bend, IK pin feet, spineCtrl compress then extend.', camera: { zoom: 1.0, shake: 2 }, sfx: [{ frame: 78, cue: 'strain' }, { frame: 110, cue: 'rattle' }] },
+        { beat: 3, name: 'Climax', frames: [133, 204], action_detail: 'Price spikes again; stickman almost drops pump, hitstop on impact, then recovers.', rig_cues: 'hitstop 4 frames at 150; follow-through on arms; hip drop; hand-socket prop grip.', camera: { zoom: 1.2, shake: 5 }, sfx: [{ frame: 150, cue: 'impact' }, { frame: 154, cue: 'hitstop_release' }] },
+        { beat: 4, name: 'Punchline/Loop', frames: [205, 240], action_detail: 'Stickman shrugs with empty wallet prop and loops a tired idle.', rig_cues: 'return to idle pose, subtle spineCtrl breathing loop, lHa holds wallet prop.', camera: { zoom: 1.0, shake: 0 }, sfx: [{ frame: 220, cue: 'pop' }] }
+      ],
+      cover_blueprint: { best_frame: 150, headline: 'BEI IMEPANDA TENA', aspect_ratios: ['9:16', '4:5'] }
+    },
+    timeline_payload: {
+      fps: 24,
+      total_frames: 240,
+      props: [
+        { id: 'fuel_pump', type: 'shape', label: 'Fuel pump', spawn_frame: 0 },
+        { id: 'wallet_empty', type: 'shape', label: 'Empty wallet', spawn_frame: 205 }
+      ],
+      keyframes: [
+        { frame: 0, pose: 'idle', note: 'start' },
+        { frame: 24, pose: 'recoil', note: 'price jump reaction' },
+        { frame: 78, pose: 'lift_strain', note: 'heavy lift' },
+        { frame: 150, pose: 'impact_hold', note: 'hitstop impact' },
+        { frame: 205, pose: 'shrug_idle', note: 'punchline loop start' },
+        { frame: 240, pose: 'shrug_idle', note: 'loop end' }
+      ],
+      camera_keys: [
+        { frame: 0, zoom: 1.15, shake: 0 },
+        { frame: 61, zoom: 1.0, shake: 2 },
+        { frame: 133, zoom: 1.2, shake: 5 },
+        { frame: 205, zoom: 1.0, shake: 0 }
+      ],
+      sfx_keys: [
+        { frame: 8, cue: 'whoosh' },
+        { frame: 24, cue: 'price_ding' },
+        { frame: 78, cue: 'strain' },
+        { frame: 150, cue: 'impact' },
+        { frame: 220, cue: 'pop' }
+      ]
+    }
+  };
+  els.jsonOutput.value = JSON.stringify(sample, null, 2);
+  state.lastValidation = null;
+  updateJsonMeta(null);
+  renderPacketSummary(sample);
+  setValidationState('warn', 'Sample loaded. Click Validate JSON to confirm schema.');
+  addLog('Sample scene packet loaded.', 'ok');
+}
