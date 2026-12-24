@@ -1,11 +1,25 @@
+# OS / editor
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+
+# Logs / deps
 *.log
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Env / secrets (never commit real keys)
 .env
 .env.*
 !.env.example
-node_modules/
-__pycache__/
-*.pyc
-.vscode/
-.idea/
+
+# Vercel / local tooling
+.vercel
+.vercel/output
+*.local

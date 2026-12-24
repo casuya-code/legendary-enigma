@@ -95,7 +95,28 @@ Rules:
 
 export async function generateWithGemini({ apiKey, model, prompt }) {
   const m = (model || 'gemini-2.0-flash').trim();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const key = (apiKey || '').trim();
+
+  // If no browser key is provided, use the server-side Vercel env endpoint.
+  if (!key) {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, model: m })
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = null; }
+    if (!res.ok) {
+      const msg = data?.error || text || `Server generate request failed (${res.status})`;
+      throw new Error(msg);
+    }
+    const out = typeof data?.text === 'string' ? data.text : '';
+    if (!out.trim()) throw new Error('Server returned no generated text.');
+    return extractJson(out);
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
 
   const body = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -123,7 +144,7 @@ export async function generateWithGemini({ apiKey, model, prompt }) {
   }
 
   const parts = data?.candidates?.[0]?.content?.parts;
-  const out = Array.isArray(parts) ? parts.map(p => p.text || '').join('') : '';
+  const out = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
   if (!out.trim()) {
     const reason = data?.candidates?.[0]?.finishReason || 'no content';
     throw new Error(`Gemini returned no text (${reason}).`);

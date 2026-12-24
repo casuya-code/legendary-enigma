@@ -57,7 +57,14 @@ python scripts/collect_trends.py
 
 - No key required for trend collection.
 - Gemini key is optional (Mode A). If provided, it is stored only in browser `localStorage` and used for direct browser calls.
-- Mode B (no key): copy the generated director prompt into Gemini/ChatGPT manually and paste back the JSON.
+- Mode B (no-key): copy the generated director prompt into Gemini/ChatGPT manually and paste back the JSON.
+- Vercel/server mode: set `GEMINI_API_KEY` in Vercel Project Settings → Environment Variables. The app will use `/api/generate` (server-side) when no browser key is set.
+
+## Deploy (Vercel)
+
+1. Import this repo into Vercel (Framework Preset: **Other**, no build command required).
+2. Add Environment Variable: `GEMINI_API_KEY` (and optional `GEMINI_MODEL`).
+3. Deploy. The static UI is served from the project root and Gemini generation is handled by `api/generate.mjs`.
 
 ## Bridge contract (sender side)
 

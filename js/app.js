@@ -339,19 +339,15 @@ async function onGenerate() {
     return;
   }
   const apiKey = (els.settingGeminiKey.value || state.settings.geminiKey || '').trim();
-  if (!apiKey) {
-    setValidationState('err', 'Gemini API key is missing. Add it in Settings or use No-key prompt mode.');
-    addLog('Gemini generation blocked: missing API key.', 'err');
-    return;
-  }
   if (!els.promptOutput.value.trim()) onBuildPrompt();
   const prompt = els.promptOutput.value.trim();
   const model = (state.settings.geminiModel || 'gemini-2.0-flash').trim();
 
   els.btnGenerate.disabled = true;
   els.btnGenerate.textContent = 'Generating...';
-  setValidationState('warn', `Calling Gemini (${model})...`);
-  addLog(`Calling Gemini model ${model}...`, 'warn');
+  const sourceLabel = apiKey ? `Gemini (${model})` : `server Gemini (${model})`;
+  setValidationState('warn', `Calling ${sourceLabel}...`);
+  addLog(`Calling ${sourceLabel}...`, 'warn');
   try {
     const jsonText = await generateWithGemini({ apiKey, model, prompt });
     els.jsonOutput.value = jsonText;
