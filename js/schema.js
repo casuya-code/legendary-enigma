@@ -53,6 +53,7 @@ export function validateScenePacket(packet) {
         const p = `beats[${i}]`;
         if (!isObj(b)) { errors.push(`${p} must be an object.`); return; }
         if (!isInt(b.beat)) errors.push(`${p}.beat must be an integer.`);
+        else if (b.beat !== i + 1) errors.push(`${p}.beat must be ${i + 1}.`);
         if (!isStr(b.name)) errors.push(`${p}.name is required.`);
         if (!Array.isArray(b.frames) || b.frames.length !== 2 || !b.frames.every(isInt)) {
           errors.push(`${p}.frames must be [startFrame, endFrame] integers.`);
@@ -115,12 +116,24 @@ export function validateScenePacket(packet) {
     for (const key of ['props','keyframes','camera_keys','sfx_keys']) {
       if (!Array.isArray(tl[key])) errors.push(`timeline_payload.${key} must be an array.`);
     }
+    if (Array.isArray(tl.props)) {
+      tl.props.forEach((p, i) => {
+        if (!isObj(p)) { errors.push(`props[${i}] must be an object.`); return; }
+        if (!isStr(p.id)) errors.push(`props[${i}].id is required.`);
+        if (p.spawn_frame !== undefined && (!isInt(p.spawn_frame) || p.spawn_frame < 0)) {
+          errors.push(`props[${i}].spawn_frame must be an integer >= 0 when present.`);
+        }
+      });
+    }
     if (Array.isArray(tl.keyframes)) {
       tl.keyframes.forEach((k, i) => {
         if (!isObj(k)) { errors.push(`keyframes[${i}] must be an object.`); return; }
         if (!isInt(k.frame) || k.frame < 0) errors.push(`keyframes[${i}].frame must be an integer >= 0.`);
-        if (k.pose && !isStr(k.pose)) errors.push(`keyframes[${i}].pose must be a string when present.`);
-        if (k.joints && !isObj(k.joints)) errors.push(`keyframes[${i}].joints must be an object when present.`);
+        if (isInt(tl.total_frames) && isInt(k.frame) && k.frame > tl.total_frames) {
+          errors.push(`keyframes[${i}].frame (${k.frame}) exceeds total_frames (${tl.total_frames}).`);
+        }
+        if (k.pose !== undefined && !isStr(k.pose)) errors.push(`keyframes[${i}].pose must be a string when present.`);
+        if (k.joints !== undefined && !isObj(k.joints)) errors.push(`keyframes[${i}].joints must be an object when present.`);
         if (isObj(k.joints)) {
           for (const jid of Object.keys(k.joints)) {
             if (!RIG_IDS.has(jid) && jid !== 'lHand' && jid !== 'rHand') {
@@ -133,6 +146,9 @@ export function validateScenePacket(packet) {
     if (Array.isArray(tl.camera_keys)) {
       tl.camera_keys.forEach((k, i) => {
         if (!isObj(k) || !isInt(k.frame)) errors.push(`camera_keys[${i}] must be { frame:int, ... }.`);
+        if (isObj(k) && isInt(tl.total_frames) && isInt(k.frame) && k.frame > tl.total_frames) {
+          errors.push(`camera_keys[${i}].frame (${k.frame}) exceeds total_frames (${tl.total_frames}).`);
+        }
         if (isObj(k) && k.zoom !== undefined && !isNum(k.zoom)) errors.push(`camera_keys[${i}].zoom must be a number.`);
         if (isObj(k) && k.shake !== undefined && !isNum(k.shake)) errors.push(`camera_keys[${i}].shake must be a number.`);
       });
@@ -140,22 +156,35 @@ export function validateScenePacket(packet) {
     if (Array.isArray(tl.sfx_keys)) {
       tl.sfx_keys.forEach((k, i) => {
         if (!isObj(k) || !isInt(k.frame) || !isStr(k.cue)) errors.push(`sfx_keys[${i}] must be { frame:int, cue:string }.`);
+        if (isObj(k) && isInt(tl.total_frames) && isInt(k.frame) && k.frame > tl.total_frames) {
+          errors.push(`sfx_keys[${i}].frame (${k.frame}) exceeds total_frames (${tl.total_frames}).`);
+        }
       });
     }
   }
 
   // cross checks
   if (isObj(packet.deep_direction) && Array.isArray(packet.deep_direction.beats) && isObj(packet.timeline_payload) && isInt(packet.timeline_payload.total_frames)) {
+    const total = packet.timeline_payload.total_frames;
     const lastEnd = packet.deep_direction.beats
-      .map(b => (isObj(b) && Array.isArray(b.frames) ? b.frames[1] : null))
-      .filter(v => isInt(v))
+      .map((b) => (isObj(b) && Array.isArray(b.frames) ? b.frames[1] : null))
+      .filter((v) => isInt(v))
       .pop();
-    if (isInt(lastEnd) && lastEnd > packet.timeline_payload.total_frames) {
-      errors.push(`Last beat frame (${lastEnd}) exceeds timeline_payload.total_frames (${packet.timeline_payload.total_frames}).`);
+    if (isInt(lastEnd) && lastEnd > total) {
+      errors.push(`Last beat frame (${lastEnd}) exceeds timeline_payload.total_frames (${total}).`);
     }
+    if (isInt(lastEnd) && lastEnd !== total) {
+      errors.push(`Last beat frame (${lastEnd}) must equal timeline_payload.total_frames (${total}).`);
+    }
+    packet.deep_direction.beats.forEach((b, i) => {
+      if (!isObj(b) || !Array.isArray(b.frames) || b.frames.length !== 2) return;
+      const [s, e] = b.frames;
+      if (isInt(s) && s > total) errors.push(`beats[${i}].frames start (${s}) exceeds total_frames (${total}).`);
+      if (isInt(e) && e > total) errors.push(`beats[${i}].frames end (${e}) exceeds total_frames (${total}).`);
+    });
     const best = packet.deep_direction.cover_blueprint && packet.deep_direction.cover_blueprint.best_frame;
-    if (isInt(best) && best > packet.timeline_payload.total_frames) {
-      errors.push(`cover_blueprint.best_frame (${best}) exceeds total_frames (${packet.timeline_payload.total_frames}).`);
+    if (isInt(best) && best > total) {
+      errors.push(`cover_blueprint.best_frame (${best}) exceeds total_frames (${total}).`);
     }
   }
 

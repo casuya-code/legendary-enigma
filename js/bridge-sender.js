@@ -5,6 +5,8 @@ let studioOrigin = '';
 let listenersBound = false;
 let logFn = () => {};
 let ackFn = () => {};
+let retryTimer = null;
+let lastSentSceneId = '';
 
 export function initBridgeSender({ onLog, onAck }) {
   logFn = typeof onLog === 'function' ? onLog : () => {};
@@ -100,15 +102,20 @@ export function sendScenePacket({ packetJson, studioUrl, studioOrigin: configure
 
   // Send. We post to explicit origin (never *).
   studioWindow.postMessage(packet, targetOrigin);
+  lastSentSceneId = String(packet.scene_id || '');
   logFn(`Sent DIRECTOR_SCENE_READY (${packet.scene_id}) to ${targetOrigin}. Waiting for ACK...`, 'ok');
 
   // A gentle nudge: some receivers may not be ready immediately after open.
   // We do a second send after a short delay; receiver must dedupe by scene_id.
-  setTimeout(() => {
+  if (retryTimer) clearTimeout(retryTimer);
+  const sceneIdAtSend = lastSentSceneId;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
     try {
+      if (sceneIdAtSend !== lastSentSceneId) return; // a newer packet was sent
       if (studioWindow && !studioWindow.closed) {
         studioWindow.postMessage(packet, targetOrigin);
-        logFn(`Re-sent packet (delivery retry for boot timing).`, 'warn');
+        logFn('Re-sent packet (delivery retry for boot timing).', 'warn');
       }
     } catch { /* ignore */ }
   }, 1500);

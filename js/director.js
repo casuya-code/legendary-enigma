@@ -54,7 +54,7 @@ RETURN THIS EXACT JSON SHAPE:
   "event": "DIRECTOR_SCENE_READY",
   "scene_id": "${buildSceneId(trend?.title)}",
   "timestamp": "${new Date().toISOString()}",
-  "source_trend": { "id": "${trend?.id || 'manual'}", "title": ${JSON.stringify(trend?.title || 'Manual trend')}, "region": "${trend?.region || 'GLOBAL'}", "score": ${Number(trend?.score || 0)} },
+  "source_trend": { "id": ${JSON.stringify(trend?.id || 'manual')}, "title": ${JSON.stringify(trend?.title || 'Manual trend')}, "region": ${JSON.stringify(trend?.region || 'GLOBAL')}, "score": ${Number.isFinite(Number(trend?.score)) ? Number(trend.score) : 0} },
   "deep_direction": {
     "visual_metaphor": "...",
     "hook_psychology": "...",

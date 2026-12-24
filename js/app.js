@@ -95,6 +95,9 @@ function bindEvents() {
     addLog('Anti-repetition memory cleared (used trends/props).', 'warn');
   });
 
+  els.trendContext.addEventListener('input', () => {
+    els.trendContext.dataset.autofill = '0';
+  });
   els.promptOutput.addEventListener('input', updatePromptMeta);
   els.jsonOutput.addEventListener('input', () => {
     updateJsonMeta(null);
@@ -171,6 +174,7 @@ async function loadCache() {
   }
   renderTrends();
   renderCacheMeta();
+  fillTrendContext();
   setCacheStatus('ok', `Loaded ${cache.trends.length} trends`);
   addLog(`Loaded trend cache (${cache.trends.length} trends) from ${cache.sourceUrl}.`, 'ok');
 }
@@ -543,7 +547,8 @@ function onDownloadJson() {
   const raw = els.jsonOutput.value.trim();
   if (!raw) { addLog('No JSON to download.', 'warn'); return; }
   const parsed = safeParseJson(raw);
-  const name = (parsed.ok && parsed.value?.scene_id) ? parsed.value.scene_id : `scene-packet-${Date.now()}`;
+  const rawName = (parsed.ok && parsed.value?.scene_id) ? String(parsed.value.scene_id) : `scene-packet-${Date.now()}`;
+  const name = rawName.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || `scene-packet-${Date.now()}`;
   const blob = new Blob([raw], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -595,7 +600,6 @@ function syncSettingsFromInputs(persist) {
     els.settingStudioOrigin.value = patch.studioOrigin;
   }
   state.settings = persist ? saveSettings(patch) : { ...state.settings, ...patch };
-  if (persist) saveSettings(patch);
   updateKeyStatus();
   updateModeUi();
   updateBridgeTarget();

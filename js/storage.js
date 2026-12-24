@@ -10,12 +10,18 @@ const DEFAULTS = {
   mode: 'prompt'
 };
 
+function normalizeMode(mode) {
+  return mode === 'gemini' ? 'gemini' : 'prompt';
+}
+
 export function loadSettings() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS };
     const parsed = JSON.parse(raw);
-    return { ...DEFAULTS, ...parsed };
+    const merged = { ...DEFAULTS, ...parsed };
+    merged.mode = normalizeMode(merged.mode);
+    return merged;
   } catch {
     return { ...DEFAULTS };
   }
@@ -23,6 +29,7 @@ export function loadSettings() {
 
 export function saveSettings(patch) {
   const next = { ...loadSettings(), ...patch };
+  next.mode = normalizeMode(next.mode);
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
 }
