@@ -29,27 +29,24 @@ TIMEOUT = 15
 RETRIES = 2
 
 SOURCES = [
-    {
-        "id": "google_trends_tz",
-        "name": "Google Trends TZ",
-        "url": "https://trends.google.com/trending/rss?geo=TZ",
-        "region": "TZ",
-        "weight": 1.0,
-    },
-    {
-        "id": "google_trends_us",
-        "name": "Google Trends US",
-        "url": "https://trends.google.com/trending/rss?geo=US",
-        "region": "US",
-        "weight": 0.85,
-    },
-    {
-        "id": "bbc_swahili",
-        "name": "BBC Swahili",
-        "url": "https://feeds.bbci.co.uk/swahili/rss.xml",
-        "region": "TZ",
-        "weight": 0.7,
-    },
+    # Google Trends (public RSS)
+    {"id": "google_trends_tz", "name": "Google Trends TZ", "url": "https://trends.google.com/trending/rss?geo=TZ", "region": "TZ", "weight": 1.0},
+    {"id": "google_trends_ke", "name": "Google Trends KE", "url": "https://trends.google.com/trending/rss?geo=KE", "region": "KE", "weight": 0.95},
+    {"id": "google_trends_ng", "name": "Google Trends NG", "url": "https://trends.google.com/trending/rss?geo=NG", "region": "NG", "weight": 0.9},
+    {"id": "google_trends_za", "name": "Google Trends ZA", "url": "https://trends.google.com/trending/rss?geo=ZA", "region": "ZA", "weight": 0.9},
+    {"id": "google_trends_us", "name": "Google Trends US", "url": "https://trends.google.com/trending/rss?geo=US", "region": "US", "weight": 0.85},
+    {"id": "google_trends_gb", "name": "Google Trends GB", "url": "https://trends.google.com/trending/rss?geo=GB", "region": "GB", "weight": 0.82},
+    {"id": "google_trends_in", "name": "Google Trends IN", "url": "https://trends.google.com/trending/rss?geo=IN", "region": "IN", "weight": 0.82},
+    {"id": "google_trends_ca", "name": "Google Trends CA", "url": "https://trends.google.com/trending/rss?geo=CA", "region": "CA", "weight": 0.78},
+    {"id": "google_trends_au", "name": "Google Trends AU", "url": "https://trends.google.com/trending/rss?geo=AU", "region": "AU", "weight": 0.78},
+    # News / broad interest (public RSS)
+    {"id": "bbc_swahili", "name": "BBC Swahili", "url": "https://feeds.bbci.co.uk/swahili/rss.xml", "region": "TZ", "weight": 0.75},
+    {"id": "bbc_world", "name": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "region": "GLOBAL", "weight": 0.75},
+    {"id": "bbc_technology", "name": "BBC Technology", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml", "region": "GLOBAL", "weight": 0.72},
+    {"id": "aljazeera", "name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml", "region": "GLOBAL", "weight": 0.72},
+    {"id": "hn_frontpage", "name": "Hacker News", "url": "https://hnrss.org/frontpage", "region": "GLOBAL", "weight": 0.68},
+    {"id": "reddit_worldnews", "name": "Reddit World News", "url": "https://old.reddit.com/r/worldnews/.rss", "region": "GLOBAL", "weight": 0.65},
+    {"id": "reddit_technology", "name": "Reddit Technology", "url": "https://old.reddit.com/r/technology/.rss", "region": "GLOBAL", "weight": 0.62},
 ]
 
 EN_STOP = {
@@ -325,7 +322,37 @@ def dedupe_and_score(items: list[Item], prev_scores: dict[str, float]) -> list[d
         )
 
     ranked.sort(key=lambda x: (x["score"], x["velocity"]), reverse=True)
-    top = ranked[:15]
+
+    # Light diversity: prefer top items but avoid one source dominating the whole list.
+    top: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    per_source: dict[str, int] = {}
+    max_per_source = 6
+
+    def take(item: dict[str, Any]) -> None:
+        top.append(item)
+        seen_ids.add(item["id"])
+        src = str(item.get("source", "unknown"))
+        per_source[src] = per_source.get(src, 0) + 1
+
+    # Pass 1: respect per-source cap
+    for item in ranked:
+        src = str(item.get("source", "unknown"))
+        if per_source.get(src, 0) >= max_per_source:
+            continue
+        take(item)
+        if len(top) >= 40:
+            break
+
+    # Pass 2: fill remaining slots if caps were too strict
+    if len(top) < 40:
+        for item in ranked:
+            if item["id"] in seen_ids:
+                continue
+            take(item)
+            if len(top) >= 40:
+                break
+
     for i, t in enumerate(top, start=1):
         t["rank"] = i
     return top

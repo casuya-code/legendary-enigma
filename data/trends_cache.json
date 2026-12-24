@@ -1,37 +1,421 @@
 {
-  "updated_at": "2026-12-24T20:49:00Z",
+  "updated_at": "2026-12-24T20:27:35Z",
   "window_hours": 3,
-  "sources_used": ["google_trends_tz", "google_trends_us", "bbc_swahili"],
+  "sources_used": [
+    "google_trends_tz",
+    "google_trends_ke",
+    "google_trends_ng",
+    "google_trends_za",
+    "google_trends_us",
+    "google_trends_gb",
+    "google_trends_in",
+    "google_trends_ca",
+    "google_trends_au",
+    "bbc_swahili",
+    "bbc_world",
+    "bbc_technology",
+    "hn_frontpage"
+  ],
   "trends": [
     {
-      "rank": 1,
-      "id": "tz-fuel-prices",
-      "title": "Bei ya mafuta",
+      "id": "ceramica-cleopatra-vs-al-ahly",
+      "title": "ceramica cleopatra vs al ahly",
       "source": "google_trends_tz",
       "region": "TZ",
-      "score": 95,
-      "velocity": 12,
-      "snippet": "Fuel price changes driving strong local search interest."
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 1
     },
     {
-      "rank": 2,
-      "id": "tz-premier-league",
-      "title": "NBC Premier League",
+      "id": "vin-cius-j-nior",
+      "title": "vinícius júnior",
       "source": "google_trends_tz",
       "region": "TZ",
-      "score": 88,
-      "velocity": 7,
-      "snippet": "Matchday results and highlights trending across Tanzania."
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 2
     },
     {
-      "rank": 3,
-      "id": "global-ai-video",
-      "title": "AI video tools",
+      "id": "trabzonspor-vs-sebat-gen-likspor",
+      "title": "trabzonspor vs sebat gençlikspor",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 3
+    },
+    {
+      "id": "be-ikta-vs-eski-ehirspor",
+      "title": "beşiktaş vs eskişehirspor",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 4
+    },
+    {
+      "id": "weather-tomorrow",
+      "title": "weather tomorrow",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 5
+    },
+    {
+      "id": "chelsea-agreed-transfer-2027",
+      "title": "chelsea agreed transfer 2027",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 6
+    },
+    {
+      "id": "alistair-overeem",
+      "title": "alistair overeem",
+      "source": "google_trends_us",
+      "region": "GB",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 7
+    },
+    {
+      "id": "musk-s-spacex-says-it-restricted-satellite-speeds-in-ukraine",
+      "title": "Musk's SpaceX says it restricted satellite speeds in Ukraine over drone warfare",
+      "source": "bbc_world",
+      "region": "GLOBAL",
+      "score": 99.25,
+      "velocity": 0.0,
+      "snippet": "In a statement, the company justified its decision by claiming Ukraine had engaged in \"extensive\" unauthorised drone activity.",
+      "rank": 8
+    },
+    {
+      "id": "sale-of-meta-smart-glasses-banned-in-netherlands",
+      "title": "Sale of Meta smart glasses banned in Netherlands",
+      "source": "bbc_world",
+      "region": "GLOBAL",
+      "score": 99.25,
+      "velocity": 0.0,
+      "snippet": "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections.",
+      "rank": 9
+    },
+    {
+      "id": "chelsea-fc-transfer-news",
+      "title": "chelsea fc transfer news",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 10
+    },
+    {
+      "id": "natasha-akpoti-uduaghan-interrogated-efcc",
+      "title": "natasha akpoti-uduaghan interrogated efcc",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 11
+    },
+    {
+      "id": "al-ahly",
+      "title": "al ahly",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 12
+    },
+    {
+      "id": "lamine-yamal",
+      "title": "lamine yamal",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 13
+    },
+    {
+      "id": "judiciary",
+      "title": "judiciary",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 14
+    },
+    {
+      "id": "sunday-igboho",
+      "title": "sunday igboho",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 15
+    },
+    {
+      "id": "brad-pitt",
+      "title": "brad pitt",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 16
+    },
+    {
+      "id": "rain-data-breach-south-africa",
+      "title": "rain data breach south africa",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 17
+    },
+    {
+      "id": "overloaded-bus-n2",
+      "title": "overloaded bus n2",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 18
+    },
+    {
+      "id": "jude-bellingham",
+      "title": "jude bellingham",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 19
+    },
+    {
+      "id": "young-africans",
+      "title": "young africans",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 20
+    },
+    {
+      "id": "compass",
+      "title": "compass",
+      "source": "google_trends_za",
+      "region": "ZA",
+      "score": 97.5,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 21
+    },
+    {
+      "id": "raphinha",
+      "title": "raphinha",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 97.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 22
+    },
+    {
+      "id": "azam-f-c",
+      "title": "azam f.c.",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 97.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 23
+    },
+    {
+      "id": "india-vs-sri-lanka",
+      "title": "india vs sri lanka",
+      "source": "google_trends_tz",
+      "region": "TZ",
+      "score": 97.0,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 24
+    },
+    {
+      "id": "tech-life",
+      "title": "Tech Life",
+      "source": "bbc_technology",
+      "region": "GLOBAL",
+      "score": 96.2,
+      "velocity": 0.0,
+      "snippet": "How the Nvidia story could impact women in tech. Plus Reddit’s COO on AI and anonymity.",
+      "rank": 25
+    },
+    {
+      "id": "packers-injury-report",
+      "title": "packers injury report",
       "source": "google_trends_us",
       "region": "US",
-      "score": 84,
-      "velocity": 9,
-      "snippet": "Creators searching for fast AI-assisted video workflows."
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 26
+    },
+    {
+      "id": "netflix-r-rated-thriller-views",
+      "title": "netflix r-rated thriller views",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 27
+    },
+    {
+      "id": "tom-hiddleston-apple-tv-series",
+      "title": "tom hiddleston apple tv series",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 28
+    },
+    {
+      "id": "albuquerque-weather",
+      "title": "albuquerque weather",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 29
+    },
+    {
+      "id": "bill-murray",
+      "title": "bill murray",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 30
+    },
+    {
+      "id": "kobbie-mainoo",
+      "title": "kobbie mainoo",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 95.25,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 31
+    },
+    {
+      "id": "merry-christmas",
+      "title": "merry christmas",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 95.25,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 32
+    },
+    {
+      "id": "julius-migos-ogamba",
+      "title": "julius migos ogamba",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 95.25,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 33
+    },
+    {
+      "id": "love-actually-cast",
+      "title": "love actually cast",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 34
+    },
+    {
+      "id": "liam-neeson",
+      "title": "liam neeson",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 35
+    },
+    {
+      "id": "dougie-freedman",
+      "title": "dougie freedman",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 36
+    },
+    {
+      "id": "princess-charlotte",
+      "title": "princess charlotte",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 37
+    },
+    {
+      "id": "prince-george",
+      "title": "prince george",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 38
+    },
+    {
+      "id": "eoin-kenny",
+      "title": "eoin kenny",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 39
+    },
+    {
+      "id": "srinagar-weather",
+      "title": "srinagar weather",
+      "source": "google_trends_in",
+      "region": "IN",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "",
+      "rank": 40
     }
   ]
 }

@@ -43,7 +43,7 @@ Or open with any static host. Then:
 - Workflow: `.github/workflows/collect-trends.yml`
 - Schedule: every 3 hours (`0 */3 * * *`) + manual dispatch
 - Script: `python scripts/collect_trends.py`
-- Sources: Google Trends RSS (TZ/US), BBC Swahili RSS; optional YouTube trending when `YOUTUBE_API_KEY` secret is set
+- Sources: Google Trends RSS (multiple regions: TZ/KE/NG/ZA/US/GB/IN/CA/AU), BBC (Swahili/World/Technology), Al Jazeera, Hacker News, Reddit (World News/Technology), and optional YouTube trending when `YOUTUBE_API_KEY` secret is set
 - Safety: per-source failures do not fail the whole run; last good cache is not overwritten by empty/bad output; commits only on content change with `[skip ci]`
 
 Manual local run:
