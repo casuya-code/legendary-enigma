@@ -9,7 +9,8 @@ const state = {
   cache: null,
   trends: [],
   selectedTrendId: null,
-  lastValidation: null
+  lastValidation: null,
+  loadingCache: false
 };
 
 const els = {};
@@ -86,7 +87,10 @@ function bindEvents() {
 
   els.btnBuildPrompt.addEventListener('click', onBuildPrompt);
   els.btnGenerate.addEventListener('click', onGenerate);
-  els.btnCopyPrompt.addEventListener('click', () => copyText(els.promptOutput.value, 'Prompt copied.'));
+  els.btnCopyPrompt.addEventListener('click', async () => {
+    const ok = await copyText(els.promptOutput.value, 'Prompt copied.');
+    if (ok) flashButton(els.btnCopyPrompt, 'Copied!');
+  });
   els.btnValidate.addEventListener('click', onValidate);
   els.btnLoadSample.addEventListener('click', loadSamplePacket);
   els.btnResetUsed.addEventListener('click', () => {
@@ -107,7 +111,10 @@ function bindEvents() {
   els.btnOpenStudio.addEventListener('click', onOpenStudio);
   els.btnSendStudio.addEventListener('click', onSendStudio);
   els.btnDownloadJson.addEventListener('click', onDownloadJson);
-  els.btnCopyJson.addEventListener('click', () => copyText(els.jsonOutput.value, 'Scene packet JSON copied.'));
+  els.btnCopyJson.addEventListener('click', async () => {
+    const ok = await copyText(els.jsonOutput.value, 'Scene packet JSON copied.');
+    if (ok) flashButton(els.btnCopyJson, 'Copied!');
+  });
   els.btnClearLog.addEventListener('click', () => { els.deliveryLog.innerHTML = '<div class="log-empty">Bridge events will appear here.</div>'; });
 
   els.btnSaveSettings.addEventListener('click', onSaveSettings);
@@ -139,10 +146,10 @@ function applySettingsToUi() {
 function updateModeUi() {
   const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
   els.navMode.textContent = mode === 'gemini' ? 'gemini' : 'no-key';
-  els.btnGenerate.disabled = false; // keep clickable but show clear error
+  els.btnGenerate.disabled = mode !== 'gemini';
   els.btnGenerate.title = mode === 'gemini'
     ? 'Generate scene packet using your Gemini API key'
-    : 'Switch to Gemini key mode or use Copy prompt (no-key mode)';
+    : 'Switch to Gemini key mode to generate directly (or use Copy prompt).';
 }
 
 function updateKeyStatus() {
@@ -162,21 +169,31 @@ function safeOrigin(url) {
 }
 
 async function loadCache() {
+  if (state.loadingCache) return;
+  state.loadingCache = true;
+  els.btnRefreshCache.disabled = true;
+  els.btnRefreshCache.textContent = 'Loading...';
   const url = (els.settingCacheUrl?.value || state.settings.trendsCacheUrl || './data/trends_cache.json').trim();
   setCacheStatus('loading', 'Loading cache...');
-  const cache = await loadTrendsCache(url);
-  state.cache = cache;
-  state.trends = cache.trends;
-  if (!state.selectedTrendId && state.trends.length) state.selectedTrendId = state.trends[0].id;
-  // if selected no longer exists, keep selection if manual, else pick first
-  if (state.selectedTrendId && !state.trends.find(t => t.id === state.selectedTrendId) && state.trends.length) {
-    state.selectedTrendId = state.trends[0].id;
+  try {
+    const cache = await loadTrendsCache(url);
+    state.cache = cache;
+    state.trends = cache.trends;
+    if (!state.selectedTrendId && state.trends.length) state.selectedTrendId = state.trends[0].id;
+    // if selected no longer exists, keep selection if manual, else pick first
+    if (state.selectedTrendId && !state.trends.find((t) => t.id === state.selectedTrendId) && state.trends.length) {
+      state.selectedTrendId = state.trends[0].id;
+    }
+    renderTrends();
+    renderCacheMeta();
+    fillTrendContext();
+    setCacheStatus('ok', `Loaded ${cache.trends.length} trends`);
+    addLog(`Loaded trend cache (${cache.trends.length} trends) from ${cache.sourceUrl}.`, 'ok');
+  } finally {
+    state.loadingCache = false;
+    els.btnRefreshCache.disabled = false;
+    els.btnRefreshCache.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 17v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 9m0 3a8 8 0 0 0 13.66 5.66L20 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Refresh cache';
   }
-  renderTrends();
-  renderCacheMeta();
-  fillTrendContext();
-  setCacheStatus('ok', `Loaded ${cache.trends.length} trends`);
-  addLog(`Loaded trend cache (${cache.trends.length} trends) from ${cache.sourceUrl}.`, 'ok');
 }
 
 function setCacheStatus(kind, text) {
@@ -346,7 +363,7 @@ async function onGenerate() {
     setValidationState('err', `Gemini error: ${err.message}`);
     addLog(`Gemini error: ${err.message}`, 'err');
   } finally {
-    els.btnGenerate.disabled = false;
+    els.btnGenerate.disabled = state.settings.mode !== 'gemini';
     els.btnGenerate.textContent = 'Generate with Gemini';
   }
 }
@@ -466,10 +483,12 @@ function onOpenStudio() {
     const url = state.settings.studioUrl || els.settingStudioUrl.value.trim();
     if (!url) throw new Error('Studio URL is not set. Configure it in Settings.');
     openStudio(url);
-    setAck('warn', 'Studio opened. Waiting for ACK after send...');
+    setAck('warn', 'Studio opened. Ready to send a packet.');
+    els.navBridge.textContent = 'ready';
   } catch (err) {
     addLog(err.message, 'err');
     setAck('err', 'Open failed');
+    els.navBridge.textContent = 'error';
   }
 }
 
@@ -562,10 +581,11 @@ function onDownloadJson() {
 
 async function copyText(text, successMsg) {
   const value = (text || '').trim();
-  if (!value) { addLog('Nothing to copy.', 'warn'); return; }
+  if (!value) { addLog('Nothing to copy.', 'warn'); return false; }
   try {
     await navigator.clipboard.writeText(value);
     addLog(successMsg, 'ok');
+    return true;
   } catch {
     // fallback
     const ta = document.createElement('textarea');
@@ -577,7 +597,19 @@ async function copyText(text, successMsg) {
     document.execCommand('copy');
     ta.remove();
     addLog(successMsg, 'ok');
+    return true;
   }
+}
+
+function flashButton(btn, label, ms = 1200) {
+  if (!btn) return;
+  const original = btn.textContent;
+  btn.textContent = label;
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = original;
+    btn.disabled = false;
+  }, ms);
 }
 
 function onSaveSettings() {
