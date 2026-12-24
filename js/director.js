@@ -94,7 +94,7 @@ Rules:
 }
 
 export async function generateWithGemini({ apiKey, model, prompt }) {
-  const m = (model || 'gemini-2.5-flash').trim();
+  const m = (model || 'gemini-3.5-flash-lite').trim();
   const key = (apiKey || '').trim();
 
   // If no browser key is provided, use the server-side Vercel env endpoint.

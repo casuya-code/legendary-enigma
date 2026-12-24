@@ -6,7 +6,7 @@ const DEFAULTS = {
   studioUrl: 'https://flipbook-studio-orpin.vercel.app/',
   studioOrigin: 'https://flipbook-studio-orpin.vercel.app',
   geminiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   mode: 'prompt'
 };
 
@@ -18,7 +18,8 @@ const DEPRECATED_MODELS = new Set([
   'gemini-2.0-flash',
   'gemini-2.0-flash-exp',
   'gemini-1.5-flash',
-  'gemini-1.5-pro'
+  'gemini-1.5-pro',
+  'gemini-2.5-flash'
 ]);
 
 function normalizeModel(model) {

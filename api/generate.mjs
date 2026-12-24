@@ -13,7 +13,7 @@
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const prompt = String(body.prompt || '').trim();
-    const model = String(body.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+    const model = String(body.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 
     if (!prompt) {
       res.status(400).json({ error: 'Missing prompt.' });

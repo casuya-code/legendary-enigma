@@ -346,7 +346,7 @@ async function onGenerate() {
   const apiKey = (els.settingGeminiKey.value || state.settings.geminiKey || '').trim();
   if (!els.promptOutput.value.trim()) onBuildPrompt();
   const prompt = els.promptOutput.value.trim();
-  const model = (els.settingGeminiModel?.value?.trim() || state.settings.geminiModel || 'gemini-2.5-flash').trim();
+  const model = (els.settingGeminiModel?.value?.trim() || state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
 
   els.btnGenerate.disabled = true;
   els.btnGenerate.textContent = 'Generating...';
