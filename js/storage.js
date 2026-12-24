@@ -6,7 +6,7 @@ const DEFAULTS = {
   studioUrl: 'https://flipbook-studio-orpin.vercel.app/',
   studioOrigin: 'https://flipbook-studio-orpin.vercel.app',
   geminiKey: '',
-  geminiModel: 'gemini-2.0-flash',
+  geminiModel: 'gemini-2.5-flash',
   mode: 'prompt'
 };
 

@@ -325,6 +325,16 @@
                 <button class="btn btn-secondary btn-small" id="btnToggleKey" type="button">Show</button>
               </div>
             </div>
+            <div class="field-card">
+              <div class="field-card-head">
+                <span class="label-row">
+                  <label class="field-label" for="settingGeminiModel">Gemini model</label>
+                  <button type="button" class="info-tip" aria-label="Model info" data-tip="Used for Gemini generation. Change this if a model is deprecated. You can also set GEMINI_MODEL in Vercel env.">i</button>
+                </span>
+                <span class="field-hint">API model</span>
+              </div>
+              <input id="settingGeminiModel" class="input" type="text" placeholder="gemini-2.5-flash" spellcheck="false" />
+            </div>
           </div>
           <div class="actions-row">
             <button class="btn btn-primary" id="btnSaveSettings" type="button">Save settings</button>

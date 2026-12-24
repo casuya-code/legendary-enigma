@@ -47,7 +47,7 @@ function bindEls() {
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
     'bridgeTargetLabel','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
     'sumSceneId','sumTrend','sumFrames','sumBeats','sumPayload','sumValidation',
-    'settingCacheUrl','settingStudioUrl','settingStudioOrigin','settingGeminiKey','geminiKeyStatus','btnToggleKey','btnSaveSettings','btnClearKey','settingsSaved'
+    'settingCacheUrl','settingStudioUrl','settingStudioOrigin','settingGeminiKey','settingGeminiModel','geminiKeyStatus','btnToggleKey','btnSaveSettings','btnClearKey','settingsSaved'
   ];
   for (const id of ids) els[id] = document.getElementById(id);
 }
@@ -137,6 +137,7 @@ function applySettingsToUi() {
   els.settingStudioUrl.value = state.settings.studioUrl || '';
   els.settingStudioOrigin.value = state.settings.studioOrigin || '';
   els.settingGeminiKey.value = state.settings.geminiKey || '';
+  els.settingGeminiModel.value = state.settings.geminiModel || 'gemini-2.5-flash';
   const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
   document.getElementById(mode === 'gemini' ? 'modeGemini' : 'modePrompt').checked = true;
   updateKeyStatus();
@@ -345,7 +346,7 @@ async function onGenerate() {
   const apiKey = (els.settingGeminiKey.value || state.settings.geminiKey || '').trim();
   if (!els.promptOutput.value.trim()) onBuildPrompt();
   const prompt = els.promptOutput.value.trim();
-  const model = (state.settings.geminiModel || 'gemini-2.0-flash').trim();
+  const model = (els.settingGeminiModel?.value?.trim() || state.settings.geminiModel || 'gemini-2.5-flash').trim();
 
   els.btnGenerate.disabled = true;
   els.btnGenerate.textContent = 'Generating...';
@@ -625,6 +626,7 @@ function syncSettingsFromInputs(persist) {
     studioUrl: els.settingStudioUrl.value.trim(),
     studioOrigin: els.settingStudioOrigin.value.trim(),
     geminiKey: els.settingGeminiKey.value.trim(),
+    geminiModel: els.settingGeminiModel.value.trim() || 'gemini-2.5-flash',
     mode: document.querySelector('input[name="genMode"]:checked')?.value || 'prompt'
   };
   // normalize origin if studioOrigin is empty but URL is set
