@@ -41,7 +41,7 @@ function bindEls() {
   const ids = [
     'navTrendCount','navMode','navBridge','navKey',
     'cacheStatusPill','cacheStatusDot','cacheStatusText','btnRefreshCache',
-    'statUpdated','statUpdatedAge','statSources','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
+    'statUpdated','statUpdatedAge','statTrendCount','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
     'trendSearch','trendList','cacheMeta','cacheWindow',
     'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
@@ -218,8 +218,9 @@ function renderCacheMeta() {
       els.cacheStatusDot.className = 'status-dot warn';
     }
   }
-  els.statSources.textContent = String(c.sources_used.length);
-  els.statSourcesList.textContent = c.sources_used.length ? c.sources_used.join(', ') : 'No source metadata';
+  els.statTrendCount.textContent = String(c.trends.length);
+  const srcCount = c.sources_used.length;
+  els.statSourcesList.textContent = srcCount ? `${srcCount} sources: ${c.sources_used.join(', ')}` : 'No source metadata';
   els.navTrendCount.textContent = String(c.trends.length);
 }
 
