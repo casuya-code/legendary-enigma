@@ -14,6 +14,19 @@ function normalizeMode(mode) {
   return mode === 'gemini' ? 'gemini' : 'prompt';
 }
 
+const DEPRECATED_MODELS = new Set([
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-exp',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro'
+]);
+
+function normalizeModel(model) {
+  const m = String(model || '').trim();
+  if (!m || DEPRECATED_MODELS.has(m)) return DEFAULTS.geminiModel;
+  return m;
+}
+
 export function loadSettings() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -21,6 +34,7 @@ export function loadSettings() {
     const parsed = JSON.parse(raw);
     const merged = { ...DEFAULTS, ...parsed };
     merged.mode = normalizeMode(merged.mode);
+    merged.geminiModel = normalizeModel(merged.geminiModel);
     return merged;
   } catch {
     return { ...DEFAULTS };
@@ -30,6 +44,7 @@ export function loadSettings() {
 export function saveSettings(patch) {
   const next = { ...loadSettings(), ...patch };
   next.mode = normalizeMode(next.mode);
+  next.geminiModel = normalizeModel(next.geminiModel);
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
 }
