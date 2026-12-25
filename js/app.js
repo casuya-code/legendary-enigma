@@ -651,13 +651,37 @@ function onSendStudio() {
   }
 }
 
-function handleAck({ ok, status, sceneId, error }) {
+function handleAck({ ok, status, sceneId, error, raw }) {
   state.delivered = !!ok;
   if (ok) {
-    setAck('ok', `ACK: ${status} (${sceneId || 'scene'})`);
-    els.navBridge.textContent = 'acked';
-    els.statPacket.textContent = 'Delivered';
-    els.statPacketMeta.textContent = `Studio ACK received for ${sceneId || 'scene'}`;
+    const note = raw && raw.note ? String(raw.note) : '';
+    const replaced = !!(raw && raw.replaced);
+    const duplicate = !!(raw && raw.duplicate) || note === 'duplicate_ignored';
+    const counts = raw && raw.counts && typeof raw.counts === 'object' ? raw.counts : null;
+    const parts = [];
+    if (counts) {
+      if (counts.total_frames != null) parts.push(`${counts.total_frames}f`);
+      if (counts.keyframes != null) parts.push(`${counts.keyframes} keys`);
+      if (counts.props != null) parts.push(`${counts.props} props`);
+      if (counts.camera_keys != null) parts.push(`${counts.camera_keys} cams`);
+    }
+    const detail = parts.length ? ` [${parts.join(', ')}]` : '';
+    if (duplicate) {
+      setAck('ok', `ACK: already up to date (${sceneId || 'scene'})${detail}`);
+      els.navBridge.textContent = 'duplicate';
+      els.statPacket.textContent = 'Delivered';
+      els.statPacketMeta.textContent = `Studio already had this scene version${sceneId ? ` (${sceneId})` : ''}`;
+    } else if (replaced || note === 'scene_updated') {
+      setAck('ok', `ACK: updated in Studio (${sceneId || 'scene'})${detail}`);
+      els.navBridge.textContent = 'updated';
+      els.statPacket.textContent = 'Updated';
+      els.statPacketMeta.textContent = `Studio replaced scene content${sceneId ? ` for ${sceneId}` : ''}${detail}`;
+    } else {
+      setAck('ok', `ACK: ${status} (${sceneId || 'scene'})${detail}`);
+      els.navBridge.textContent = 'acked';
+      els.statPacket.textContent = 'Delivered';
+      els.statPacketMeta.textContent = `Studio ACK received for ${sceneId || 'scene'}${detail}`;
+    }
   } else {
     setAck('err', `NACK/error: ${error || status || 'unknown'}`);
     els.navBridge.textContent = 'error';

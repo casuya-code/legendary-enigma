@@ -96,7 +96,8 @@ function handleMessage(event) {
       origin: event.origin,
       raw: data
     });
-    logFn(`STUDIO_ACK received (${data.status || 'unknown'}) for ${data.scene_id || 'unknown scene'}.`, ok ? 'ok' : 'warn');
+    const note = data.note ? ` [${data.note}]` : (data.replaced ? ' [replaced]' : '');
+    logFn(`STUDIO_ACK received (${data.status || 'unknown'}) for ${data.scene_id || 'unknown scene'}${note}.`, ok ? 'ok' : 'warn');
     return;
   }
 
