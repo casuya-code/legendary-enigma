@@ -1338,3 +1338,17 @@ code { font-family: var(--mono); font-size: 0.92em; }
 @media (max-width: 800px) {
   .director-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* Decision row */
+.decision-row { display: grid; grid-template-columns: 180px minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.decision-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.decision-field-wide { min-width: 0; }
+.decision-label { font-size: 10px; color: var(--text-dim); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.select-input { min-height: 38px; }
+@media (max-width: 900px) { .decision-row { grid-template-columns: 1fr; } }
+.tag-decision { text-transform: uppercase; letter-spacing: 0.03em; }
+.tag-saved { color: #9be2c0; border-color: rgba(125,211,168,0.3); background: rgba(125,211,168,0.08); }
+.tag-research { color: #9fc5ff; border-color: rgba(138,180,248,0.3); background: rgba(138,180,248,0.08); }
+.tag-queued { color: #f2d28a; border-color: rgba(242,195,107,0.3); background: rgba(242,195,107,0.08); }
+.tag-produced { color: #d7c5ff; border-color: rgba(185,166,245,0.3); background: rgba(185,166,245,0.08); }
+.tag-rejected { color: #f0a8a8; border-color: rgba(240,139,139,0.3); background: rgba(240,139,139,0.08); }

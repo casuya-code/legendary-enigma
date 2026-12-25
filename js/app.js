@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed } from './storage.js';
+import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed, setIdeaDecision, getIdeaDecision, listIdeaDecisions } from './storage.js';
 import { loadTrendsCache, formatAge, formatDateTime, escapeHtml } from './trends.js';
 import { buildDirectorPrompt, generateWithGemini, buildSceneId } from './director.js';
 import { validateScenePacket, safeParseJson } from './schema.js';
@@ -95,17 +95,17 @@ function renderFitNote() {
 
 const PAGE_META = {
   trends: {
-    kicker: 'Part A Â· Signal',
+    kicker: 'Part A Ã‚Â· Signal',
     title: 'Trend Radar',
     sub: 'Fresh multi-source signals ranked by momentum. Pick a trend to turn into a scene.'
   },
   director: {
-    kicker: 'Part B Â· Direction',
+    kicker: 'Part B Ã‚Â· Direction',
     title: 'Director Coach',
     sub: 'Turn the selected trend into a structured, studio-ready scene packet.'
   },
   bridge: {
-    kicker: 'Part C Â· Delivery',
+    kicker: 'Part C Ã‚Â· Delivery',
     title: 'Studio Bridge',
     sub: 'Send validated packets to Flipbook Studio and watch for the ACK.'
   },
@@ -140,6 +140,7 @@ function init() {
   });
   renderPacketSummary(null);
   renderTrendEvidence();
+  renderIdeaDecision();
   setValidationState('idle', 'Validation: waiting for a scene packet.');
 }
 
@@ -153,6 +154,7 @@ function bindEls() {
     'trendSearch','trendSort','trendResultCount','trendList','cacheMeta','cacheWindow',
     'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
   'trendEvidence','evidenceStatus','ideaAudience','ideaPremise','ideaHook','ideaPayoff','ideaFormat','ideaVisuals','fitGrowing','fitAudience','fitStory','fitVisual','fitTrust','fitNote',
+  'ideaDecisionMeta','ideaDecisionStatus','ideaDecisionReason','btnSaveIdeaDecision',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
     'bridgeTargetLabel','btnPingStudio','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
     'sumSceneId','sumTrend','sumFrames','sumBeats','sumPayload','sumValidation',
@@ -183,7 +185,7 @@ function showPage(name) {
   if (els.pageKicker) els.pageKicker.textContent = meta.kicker;
   if (els.pageTitle) els.pageTitle.textContent = meta.title;
   if (els.pageSub) els.pageSub.textContent = meta.sub;
-  document.title = `${meta.title} â€” Animationhelper`;
+  document.title = `${meta.title} Ã¢â‚¬â€ Animationhelper`;
   // keep URL hash in sync for refresh/deep-link
   try { history.replaceState(null, '', `#${page}`); } catch (_) {}
   updatePipelineProgress();
@@ -340,8 +342,8 @@ function renderCacheMeta() {
   const c = state.cache;
   if (!c) return;
   els.cacheMeta.textContent = `Cache: ${c.sourceUrl}`;
-  els.cacheWindow.textContent = `Window: ${c.window_hours ?? 'â€”'}h`;
-  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : 'â€”';
+  els.cacheWindow.textContent = `Window: ${c.window_hours ?? 'Ã¢â‚¬â€'}h`;
+  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : 'Ã¢â‚¬â€';
   const age = formatAge(c.updated_at);
   els.statUpdatedAge.textContent = c.updated_at ? `Updated ${age}` : 'No updated_at in cache';
   // stale warning
@@ -382,7 +384,7 @@ function renderTrends() {
   if (!items.length) {
     els.trendList.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">â—Ž</div>
+        <div class="empty-icon">Ã¢â€”Å½</div>
         <div class="empty-title">${state.trends.length ? 'No matching trends' : 'No trends loaded'}</div>
         <div class="empty-text">${state.trends.length ? 'Try a different filter.' : 'Load <code>data/trends_cache.json</code> or set a cache URL in Settings.'}</div>
       </div>`;
@@ -401,6 +403,8 @@ function renderTrends() {
     const snippet = (t.snippet || '').trim();
     const showSnippet = snippet && snippet !== 'No snippet';
     const pct = Math.max(0, Math.min(100, Number(t.score) || 0));
+    const decision = getIdeaDecision(t.id);
+    const decisionTag = decision && decision.status ? '<span class="tag tag-decision tag-' + escapeHtml(String(decision.status)) + '">' + escapeHtml(String(decision.status)) + '</span>' : '';
     return `
       <button type="button" class="trend-item${selected}" data-trend-id="${escapeHtml(t.id)}" aria-pressed="${isSelected ? 'true' : 'false'}">
         <div class="trend-rank${rankClass}">#${escapeHtml(String(t.rank))}</div>
@@ -410,6 +414,7 @@ function renderTrends() {
           <div class="trend-tags">
             <span class="tag tag-region">${escapeHtml(t.region)}</span>
             <span class="tag">${escapeHtml(t.source)}</span>
+            ${decisionTag}
           </div>
         </div>
         <div class="trend-score">
@@ -446,7 +451,39 @@ function renderSelectedTrend() {
   }
   els.statTrend.textContent = t.title;
   els.statTrend.title = t.title;
-  els.statTrendMeta.textContent = `${t.region} Â· ${t.source} Â· score ${t.score}`;
+  els.statTrendMeta.textContent = `${t.region} Ã‚Â· ${t.source} Ã‚Â· score ${t.score}`;
+}
+
+function onSaveIdeaDecision() {
+  const t = getSelectedTrend();
+  if (!t) { addLog('Select a trend before saving an idea decision.', 'warn'); return; }
+  const status = (els.ideaDecisionStatus?.value || 'saved').trim();
+  const reason = (els.ideaDecisionReason?.value || '').trim();
+  const plan = readIdeaPlanFromUi();
+  setIdeaDecision(t.id, {
+    status, reason,
+    trendTitle: t.title || '',
+    trendSource: t.source || '',
+    trendUrl: t.url || '',
+    trendScore: t.score ?? null,
+    trendVelocity: t.velocity ?? null,
+    plan
+  });
+  renderIdeaDecision();
+  renderTrends();
+  addLog('Idea decision saved: ' + status + ' - ' + (t.title || t.id) + '.', 'ok');
+}
+
+function renderIdeaDecision() {
+  const t = getSelectedTrend();
+  const d = t ? getIdeaDecision(t.id) : null;
+  if (els.ideaDecisionStatus) els.ideaDecisionStatus.value = d?.status || 'saved';
+  if (els.ideaDecisionReason) els.ideaDecisionReason.value = d?.reason || '';
+  if (els.ideaDecisionMeta) {
+    if (!t) els.ideaDecisionMeta.textContent = 'select a trend';
+    else if (!d) els.ideaDecisionMeta.textContent = 'not saved';
+    else els.ideaDecisionMeta.textContent = d.status + (d.updatedAt ? ' · ' + formatAge(d.updatedAt) : '');
+  }
 }
 
 function renderTrendEvidence() {
@@ -483,6 +520,7 @@ function renderTrendEvidence() {
     + '<div class="evidence-row"><span class="evidence-k">Evidence</span><span class="evidence-v">' + escapeHtml(sources.join(', ') || 'unknown') + ' / confidence: ' + escapeHtml(String(conf)) + (why ? ' / ' + why : '') + '</span></div>'
     + '<div class="evidence-row"><span class="evidence-k">Decision note</span><span class="evidence-v">Use this as a signal, not proof. Confirm with the source before making factual claims.</span></div>';
   if (els.evidenceStatus) els.evidenceStatus.textContent = 'from ' + (t.source || 'cache');
+  renderIdeaDecision();
 }
 
 function fillTrendContext() {
@@ -632,7 +670,7 @@ function onValidate() {
 
 function setValidationState(kind, text) {
   els.validationBar.className = 'validation-bar' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
-  els.validationIcon.textContent = kind === 'ok' ? 'âœ“' : kind === 'err' ? 'âœ•' : kind === 'warn' ? '!' : 'â—';
+  els.validationIcon.textContent = kind === 'ok' ? 'Ã¢Å“â€œ' : kind === 'err' ? 'Ã¢Å“â€¢' : kind === 'warn' ? '!' : 'Ã¢â€”Â';
   els.validationText.textContent = text;
 }
 
@@ -661,19 +699,19 @@ function tryParsePacket(text) {
 
 function renderPacketSummary(packet) {
   const p = packet;
-  els.sumSceneId.textContent = p?.scene_id || 'â€”';
-  els.sumTrend.textContent = p?.source_trend?.title || 'â€”';
+  els.sumSceneId.textContent = p?.scene_id || 'Ã¢â‚¬â€';
+  els.sumTrend.textContent = p?.source_trend?.title || 'Ã¢â‚¬â€';
   const fps = p?.timeline_payload?.fps;
   const frames = p?.timeline_payload?.total_frames;
-  els.sumFrames.textContent = (fps || frames) ? `${fps ?? 'â€”'} fps / ${frames ?? 'â€”'} frames` : 'â€”';
+  els.sumFrames.textContent = (fps || frames) ? `${fps ?? 'Ã¢â‚¬â€'} fps / ${frames ?? 'Ã¢â‚¬â€'} frames` : 'Ã¢â‚¬â€';
   const beats = p?.deep_direction?.beats?.length;
-  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : 'â€”';
+  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : 'Ã¢â‚¬â€';
   if (p?.timeline_payload) {
     const tl = p.timeline_payload;
     const parts = ['props','keyframes','camera_keys','sfx_keys'].map(k => `${k}:${Array.isArray(tl[k]) ? tl[k].length : 0}`);
-    els.sumPayload.textContent = parts.join(' Â· ');
+    els.sumPayload.textContent = parts.join(' Ã‚Â· ');
   } else {
-    els.sumPayload.textContent = 'â€”';
+    els.sumPayload.textContent = 'Ã¢â‚¬â€';
   }
   if (!els.jsonOutput.value.trim()) {
     els.sumValidation.textContent = 'empty';
@@ -1016,6 +1054,11 @@ function loadSamplePacket() {
   setValidationState('warn', 'Sample loaded. Click Validate JSON to confirm schema.');
   addLog('Sample scene packet loaded.', 'ok');
 }
+
+
+
+
+
 
 
 

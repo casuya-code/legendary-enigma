@@ -331,6 +331,33 @@
                 </div>
               </div>
 
+              <div class="field-card decision-card">
+                <div class="field-card-head">
+                  <span class="label-row">
+                    <span class="field-label">Idea decision</span>
+                    <button type="button" class="info-tip" aria-label="Idea decision info" data-tip="Save, reject, or queue this trend idea. Keep the reason so the manager learns your taste.">i</button>
+                  </span>
+                  <span class="field-hint" id="ideaDecisionMeta">not saved</span>
+                </div>
+                <div class="decision-row">
+                  <label class="decision-field">
+                    <span class="decision-label">Status</span>
+                    <select id="ideaDecisionStatus" class="input select-input">
+                      <option value="saved">Saved</option>
+                      <option value="research">Research more</option>
+                      <option value="queued">Queued for slate</option>
+                      <option value="produced">Produced</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </label>
+                  <label class="decision-field decision-field-wide">
+                    <span class="decision-label">Reason / notes</span>
+                    <input id="ideaDecisionReason" class="input" type="text" placeholder="Why save/reject this? e.g. strong visual gag, weak evidence, too hard to animate..." />
+                  </label>
+                  <button class="btn btn-secondary" id="btnSaveIdeaDecision" type="button">Save decision</button>
+                </div>
+              </div>
+
               <div class="actions-row">
                 <button class="btn btn-primary" id="btnBuildPrompt" type="button">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2.5L4.5 14H11l-1 7.5L18.5 10H12l1-7.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>

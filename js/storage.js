@@ -98,3 +98,50 @@ export function resetUsed() {
   localStorage.setItem(USED_KEY, JSON.stringify(empty));
   return empty;
 }
+
+const IDEAS_KEY = 'ah_idea_decisions_v1';
+
+export function loadIdeaDecisions() {
+  try {
+    const raw = localStorage.getItem(IDEAS_KEY);
+    if (!raw) return { items: {} };
+    const parsed = JSON.parse(raw);
+    const items = (parsed && typeof parsed === 'object' && parsed.items && typeof parsed.items === 'object') ? parsed.items : {};
+    return { items };
+  } catch {
+    return { items: {} };
+  }
+}
+
+export function saveIdeaDecisions(data) {
+  const safe = { items: (data && data.items && typeof data.items === 'object') ? data.items : {} };
+  localStorage.setItem(IDEAS_KEY, JSON.stringify(safe));
+  return safe;
+}
+
+export function setIdeaDecision(trendId, patch) {
+  const id = String(trendId || '').trim();
+  if (!id) return loadIdeaDecisions();
+  const data = loadIdeaDecisions();
+  const prev = (data.items[id] && typeof data.items[id] === 'object') ? data.items[id] : {};
+  data.items[id] = {
+    ...prev,
+    ...patch,
+    trendId: id,
+    updatedAt: new Date().toISOString()
+  };
+  if (!data.items[id].createdAt) data.items[id].createdAt = data.items[id].updatedAt;
+  return saveIdeaDecisions(data);
+}
+
+export function getIdeaDecision(trendId) {
+  const id = String(trendId || '').trim();
+  if (!id) return null;
+  const data = loadIdeaDecisions();
+  return data.items[id] || null;
+}
+
+export function listIdeaDecisions() {
+  const data = loadIdeaDecisions();
+  return Object.values(data.items || {}).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+}
