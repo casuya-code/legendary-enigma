@@ -12,6 +12,23 @@ export async function loadTrendsCache(url) {
   return normalizeCache(parsed.value, target);
 }
 
+function cleanText(value) {
+  let s = String(value ?? '');
+  if (!s) return s;
+  const reps = [
+    ['â€™', "'"], ['â€˜', "'"], ['â€œ', '"'], ['â€', '"'], ['â€�', '"'],
+    ['â€“', '-'], ['â€”', '-'], ['â€¦', '...'], ['Â ', ' '], ['Â', ''],
+    ['Ã§','ç'],['Ã‡','Ç'],['Ä±','ı'],['Ä°','İ'],['ÄŸ','ğ'],['Äž','Ğ'],['ÅŸ','ş'],['Åž','Ş'],['Ã¶','ö'],['Ã–','Ö'],['Ã¼','ü'],['Ãœ','Ü'],
+    ['Ã©','é'],['Ã¨','è'],['Ã ','à'],['Ã¡','á'],['Ã³','ó'],['Ãº','ú'],['Ã±','ñ']
+  ];
+  for (const [a,b] of reps) s = s.split(a).join(b);
+  // common broken apostrophe pattern seen in feeds
+  s = s.replace(/â?T/g, "'");
+  s = s.replace(/�?T/g, "'");
+  s = s.replace(/�/g, '');
+  return s.trim();
+}
+
 function normalizeCache(data, sourceUrl) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('Cache root must be a JSON object.');
@@ -25,12 +42,12 @@ function normalizeCache(data, sourceUrl) {
       return {
         rank: Number.isInteger(t.rank) ? t.rank : i + 1,
         id: String(t.id || slug(t.title || `trend-${i + 1}`)),
-        title: String(t.title || 'Untitled trend'),
-        source: String(t.source || 'unknown'),
-        region: String(t.region || 'GLOBAL'),
+        title: cleanText(t.title || 'Untitled trend'),
+        source: cleanText(t.source || 'unknown'),
+        region: cleanText(t.region || 'GLOBAL'),
         score: typeof t.score === 'number' ? t.score : 0,
         velocity: typeof t.velocity === 'number' ? t.velocity : 0,
-        snippet: String(t.snippet || ''),
+        snippet: cleanText(t.snippet || ''),
         url,
         collectedAt
       };
