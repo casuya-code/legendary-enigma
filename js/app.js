@@ -95,17 +95,17 @@ function renderFitNote() {
 
 const PAGE_META = {
   trends: {
-    kicker: 'Part A Ã‚Â· Signal',
+    kicker: 'Part A - Signal',
     title: 'Trend Radar',
     sub: 'Fresh multi-source signals ranked by momentum. Pick a trend to turn into a scene.'
   },
   director: {
-    kicker: 'Part B Ã‚Â· Direction',
+    kicker: 'Part B - Direction',
     title: 'Director Coach',
     sub: 'Turn the selected trend into a structured, studio-ready scene packet.'
   },
   bridge: {
-    kicker: 'Part C Ã‚Â· Delivery',
+    kicker: 'Part C - Delivery',
     title: 'Studio Bridge',
     sub: 'Send validated packets to Flipbook Studio and watch for the ACK.'
   },
@@ -188,7 +188,7 @@ function showPage(name) {
   if (els.pageKicker) els.pageKicker.textContent = meta.kicker;
   if (els.pageTitle) els.pageTitle.textContent = meta.title;
   if (els.pageSub) els.pageSub.textContent = meta.sub;
-  document.title = `${meta.title} Ã¢â‚¬â€ Animationhelper`;
+  document.title = meta.title + ' - Animationhelper';
   // keep URL hash in sync for refresh/deep-link
   try { history.replaceState(null, '', `#${page}`); } catch (_) {}
   updatePipelineProgress();
@@ -345,8 +345,8 @@ function renderCacheMeta() {
   const c = state.cache;
   if (!c) return;
   els.cacheMeta.textContent = `Cache: ${c.sourceUrl}`;
-  els.cacheWindow.textContent = `Window: ${c.window_hours ?? 'Ã¢â‚¬â€'}h`;
-  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : 'Ã¢â‚¬â€';
+  els.cacheWindow.textContent = 'Window: ' + (c.window_hours ?? '-') + 'h';
+  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : '-';
   const age = formatAge(c.updated_at);
   els.statUpdatedAge.textContent = c.updated_at ? `Updated ${age}` : 'No updated_at in cache';
   // stale warning
@@ -387,7 +387,7 @@ function renderTrends() {
   if (!items.length) {
     els.trendList.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">Ã¢â€”Å½</div>
+        <div class="empty-icon">[]</div>
         <div class="empty-title">${state.trends.length ? 'No matching trends' : 'No trends loaded'}</div>
         <div class="empty-text">${state.trends.length ? 'Try a different filter.' : 'Load <code>data/trends_cache.json</code> or set a cache URL in Settings.'}</div>
       </div>`;
@@ -454,7 +454,7 @@ function renderSelectedTrend() {
   }
   els.statTrend.textContent = t.title;
   els.statTrend.title = t.title;
-  els.statTrendMeta.textContent = `${t.region} Ã‚Â· ${t.source} Ã‚Â· score ${t.score}`;
+  els.statTrendMeta.textContent = t.region + ' / ' + t.source + ' / score ' + t.score;
 }
 
 function onSaveIdeaBrief() {
@@ -807,7 +807,7 @@ function onValidate() {
 
 function setValidationState(kind, text) {
   els.validationBar.className = 'validation-bar' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
-  els.validationIcon.textContent = kind === 'ok' ? 'Ã¢Å“â€œ' : kind === 'err' ? 'Ã¢Å“â€¢' : kind === 'warn' ? '!' : 'Ã¢â€”Â';
+  els.validationIcon.textContent = kind === 'ok' ? 'OK' : kind === 'err' ? 'X' : kind === 'warn' ? '!' : '...';
   els.validationText.textContent = text;
 }
 
@@ -836,19 +836,19 @@ function tryParsePacket(text) {
 
 function renderPacketSummary(packet) {
   const p = packet;
-  els.sumSceneId.textContent = p?.scene_id || 'Ã¢â‚¬â€';
-  els.sumTrend.textContent = p?.source_trend?.title || 'Ã¢â‚¬â€';
+  els.sumSceneId.textContent = p?.scene_id || '-';
+  els.sumTrend.textContent = p?.source_trend?.title || '-';
   const fps = p?.timeline_payload?.fps;
   const frames = p?.timeline_payload?.total_frames;
-  els.sumFrames.textContent = (fps || frames) ? `${fps ?? 'Ã¢â‚¬â€'} fps / ${frames ?? 'Ã¢â‚¬â€'} frames` : 'Ã¢â‚¬â€';
+  els.sumFrames.textContent = (fps || frames) ? ((fps ?? '-') + ' fps / ' + (frames ?? '-') + ' frames') : '-';
   const beats = p?.deep_direction?.beats?.length;
-  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : 'Ã¢â‚¬â€';
+  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : '-';
   if (p?.timeline_payload) {
     const tl = p.timeline_payload;
     const parts = ['props','keyframes','camera_keys','sfx_keys'].map(k => `${k}:${Array.isArray(tl[k]) ? tl[k].length : 0}`);
-    els.sumPayload.textContent = parts.join(' Ã‚Â· ');
+    els.sumPayload.textContent = parts.join(' / ');
   } else {
-    els.sumPayload.textContent = 'Ã¢â‚¬â€';
+    els.sumPayload.textContent = '-';
   }
   if (!els.jsonOutput.value.trim()) {
     els.sumValidation.textContent = 'empty';
