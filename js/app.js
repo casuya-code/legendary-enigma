@@ -623,6 +623,19 @@ function renderIdeaDecision() {
   }
 }
 
+function trendFallbackUrl(t) {
+  const title = String(t?.title || '').trim();
+  const region = String(t?.region || 'US').trim().toUpperCase();
+  const src = String(t?.source || '');
+  const m = src.match(/google_trends_([a-z]{2})/i);
+  const geo = (m ? m[1] : (region.length === 2 ? region : 'US')).toUpperCase();
+  if (src.startsWith('google_trends_')) {
+    return 'https://trends.google.com/trends/explore?geo=' + encodeURIComponent(geo) + '&q=' + encodeURIComponent(title);
+  }
+  if (title) return 'https://www.google.com/search?q=' + encodeURIComponent(title + ' ' + (region !== 'GLOBAL' ? region : ''));
+  return '';
+}
+
 function renderTrendEvidence() {
   const t = getSelectedTrend();
   if (!els.trendEvidence) return;
@@ -631,11 +644,13 @@ function renderTrendEvidence() {
     if (els.evidenceStatus) els.evidenceStatus.textContent = 'no trend selected';
     return;
   }
-  const age = t.collectedAt ? formatAge(t.collectedAt) : (t.age || 'unknown');
-  const when = t.collectedAt ? formatDateTime(t.collectedAt) : 'unknown';
+  const collectedRaw = t.collectedAt || t.collected_at || t.published_at || t.publishedAt || state.trendCache?.updated_at || t.age || '';
+  const age = collectedRaw ? (formatAge(collectedRaw) || 'unknown') : 'unknown';
+  const when = collectedRaw ? (formatDateTime(collectedRaw) || String(collectedRaw)) : 'unknown';
   const src = escapeHtml(t.source || 'unknown');
-  const url = t.url ? String(t.url) : '';
-  const safeUrl = /^https?:\/\//i.test(url) ? url : '';
+  const url = (t.url || t.link || t.source_url || '').toString();
+  const directUrl = /^https?:\/\//i.test(url) ? url : '';
+  const fallbackUrl = directUrl ? '' : trendFallbackUrl(t);
   const conf = t.confidence || (t.sources && t.sources.length > 1 ? 'medium (multi-source)' : 'low (single source)');
   const sources = Array.isArray(t.sources) && t.sources.length ? t.sources : (t.source ? [t.source] : []);
   const why = [
@@ -643,6 +658,12 @@ function renderTrendEvidence() {
     t.score != null ? 'Score ' + escapeHtml(String(t.score)) : null,
     t.region ? 'Region ' + escapeHtml(String(t.region)) : null
   ].filter(Boolean).join(' / ');
+  const linkHtml = directUrl
+    ? '<a class="evidence-link" href="' + escapeHtml(directUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(directUrl) + '</a>'
+    : (fallbackUrl
+      ? '<a class="evidence-link" href="' + escapeHtml(fallbackUrl) + '" target="_blank" rel="noopener noreferrer">Open source search</a><span class="evidence-note"> (no direct link in cache)</span>'
+      : escapeHtml('not provided'));
+  const collectedLabel = t.collectedAt || t.collected_at || t.published_at || t.publishedAt ? when : (state.trendCache?.updated_at ? when + ' (cache updated)' : when);
   els.trendEvidence.innerHTML = ''
     + '<div class="evidence-title">' + escapeHtml(t.title || 'Untitled trend') + '</div>'
     + '<div class="evidence-meta">'
@@ -651,8 +672,8 @@ function renderTrendEvidence() {
     + '<span class="evidence-pill">score ' + escapeHtml(String(t.score ?? '-')) + '</span>'
     + '<span class="evidence-pill">vel ' + escapeHtml(String(t.velocity ?? '-')) + '</span>'
     + '</div>'
-    + '<div class="evidence-row"><span class="evidence-k">Collected</span><span class="evidence-v">' + escapeHtml(when) + ' (' + escapeHtml(age) + ')</span></div>'
-    + '<div class="evidence-row"><span class="evidence-k">Source link</span><span class="evidence-v">' + (safeUrl ? '<a class="evidence-link" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(safeUrl) + '</a>' : escapeHtml(url || 'not provided')) + '</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Collected</span><span class="evidence-v">' + escapeHtml(collectedLabel) + ' (' + escapeHtml(age) + ')</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Source link</span><span class="evidence-v">' + linkHtml + '</span></div>'
     + '<div class="evidence-row"><span class="evidence-k">Why it may matter</span><span class="evidence-v">' + escapeHtml(t.snippet || 'No snippet provided. Open the source and confirm the real audience question.') + '</span></div>'
     + '<div class="evidence-row"><span class="evidence-k">Evidence</span><span class="evidence-v">' + escapeHtml(sources.join(', ') || 'unknown') + ' / confidence: ' + escapeHtml(String(conf)) + (why ? ' / ' + why : '') + '</span></div>'
     + '<div class="evidence-row"><span class="evidence-k">Decision note</span><span class="evidence-v">Use this as a signal, not proof. Confirm with the source before making factual claims.</span></div>';
@@ -664,6 +685,8 @@ function fillTrendContext() {
   const t = getSelectedTrend();
   renderTrendEvidence();
   if (!t) return;
+  const collectedRaw = t.collectedAt || t.collected_at || t.published_at || t.publishedAt || state.trendCache?.updated_at || '';
+  const url = t.url || t.link || t.source_url || trendFallbackUrl(t) || '';
   const lines = [
     'Trend: ' + t.title,
     'ID: ' + t.id,
@@ -672,8 +695,8 @@ function fillTrendContext() {
     'Score: ' + t.score,
     'Velocity: ' + t.velocity,
     'Snippet: ' + (t.snippet || ''),
-    t.url ? 'URL: ' + t.url : null,
-    t.collectedAt ? 'Collected: ' + t.collectedAt : null
+    url ? 'URL: ' + url : null,
+    collectedRaw ? 'Collected: ' + collectedRaw : null
   ].filter(Boolean);
   // Only auto-fill if empty or previously auto-filled.
   const current = els.trendContext.value.trim();
@@ -695,10 +718,12 @@ async function onAutofillPlan() {
   if (els.btnAutofillPlan) { els.btnAutofillPlan.disabled = true; els.btnAutofillPlan.textContent = 'Filling plan...'; }
   try {
     const learnings = summarizeChannelLearnings(5);
+    const trendUrl = t?.url || t?.link || t?.source_url || (t ? trendFallbackUrl(t) : '');
+    const collectedAt = t?.collectedAt || t?.collected_at || t?.published_at || t?.publishedAt || state.trendCache?.updated_at || t?.age || '';
     const evidence = {
-      sourceUrl: t?.url || '',
-      collectedAt: t?.collectedAt || t?.age || '',
-      sources: t ? [t.source, t.url].filter(Boolean) : [],
+      sourceUrl: trendUrl,
+      collectedAt,
+      sources: t ? [t.source, trendUrl].filter(Boolean) : [],
       confidence: t ? (t.confidence || ((t.sources && t.sources.length > 1) ? 'medium (multi-source)' : 'low (single source)')) : '',
       notes: (t?.snippet || '') + (els.trendContext?.value ? ('\nContext:\n' + els.trendContext.value) : '')
     };
@@ -742,10 +767,12 @@ function onBuildPrompt() {
   const used = loadUsed();
   const plan = readIdeaPlanFromUi();
   const learnings = summarizeChannelLearnings(5);
+  const trendUrl = t?.url || t?.link || t?.source_url || (t ? trendFallbackUrl(t) : '');
+  const collectedAt = t?.collectedAt || t?.collected_at || t?.published_at || t?.publishedAt || state.trendCache?.updated_at || t?.age || '';
   const evidence = {
-    sourceUrl: t?.url || '',
-    collectedAt: t?.collectedAt || t?.age || '',
-    sources: t ? [t.source, t.url].filter(Boolean) : [],
+    sourceUrl: trendUrl,
+    collectedAt,
+    sources: t ? [t.source, trendUrl].filter(Boolean) : [],
     confidence: t ? (t.confidence || ((t.sources && t.sources.length > 1) ? 'medium (multi-source)' : 'low (single source)')) : '',
     notes: (t?.snippet || '') + (learnings ? ('\\nChannel learnings (use to improve choice):\\n' + learnings) : '')
   };

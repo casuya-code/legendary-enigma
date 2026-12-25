@@ -300,6 +300,8 @@ def dedupe_and_score(items: list[Item], prev_scores: dict[str, float]) -> list[d
                 "weight": item.weight,
                 "recency": recency_boost(item.published_at, ref),
                 "frequency": 0,
+                "url": item.link or "",
+                "published_at": item.published_at,
             }
             clusters.append(matched)
         matched["sources"].add(item.source)
@@ -310,6 +312,13 @@ def dedupe_and_score(items: list[Item], prev_scores: dict[str, float]) -> list[d
         # prefer a longer/non-empty snippet and a concise title
         if len(item.snippet) > len(matched.get("snippet", "")):
             matched["snippet"] = item.snippet
+        if item.link and not matched.get("url"):
+            matched["url"] = item.link
+        if item.published_at and (matched.get("published_at") is None or item.published_at > matched["published_at"]):
+            matched["published_at"] = item.published_at
+        if item.weight > matched["weight"] or (item.link and not matched.get("url")):
+            if item.link:
+                matched["url"] = item.link
         if len(item.title.strip()) <= len(matched["title"]) + 20 and item.weight >= matched["weight"]:
             # keep representative title from higher-weight source when similar length
             pass
@@ -322,15 +331,27 @@ def dedupe_and_score(items: list[Item], prev_scores: dict[str, float]) -> list[d
         trend_id = slugify(c["title"])
         prev = prev_scores.get(trend_id)
         velocity = round(score - prev, 2) if prev is not None else 0.0
+        region = pick_region(c["regions"])
+        url = (c.get("url") or "").strip()
+        if not url:
+            src = str(c.get("source", ""))
+            m = re.match(r"google_trends_([a-z]{2})", src, flags=re.I)
+            geo = (m.group(1).upper() if m else (region if len(region) == 2 else "US"))
+            if src.startswith("google_trends_"):
+                from urllib.parse import quote_plus
+                url = f"https://trends.google.com/trends/explore?geo={geo}&q={quote_plus(c['title'])}"
+        collected_at = iso_z(c["published_at"]) if c.get("published_at") else iso_z(ref)
         ranked.append(
             {
                 "id": trend_id,
                 "title": c["title"],
                 "source": c["source"],
-                "region": pick_region(c["regions"]),
+                "region": region,
                 "score": score,
                 "velocity": velocity,
                 "snippet": c["snippet"] or "",
+                "url": url,
+                "collectedAt": collected_at,
                 "_sources": sorted(c["sources"]),
             }
         )
