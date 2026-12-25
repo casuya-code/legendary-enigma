@@ -2,7 +2,7 @@ import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, ma
 import { loadTrendsCache, formatAge, formatDateTime, escapeHtml } from './trends.js';
 import { buildDirectorPrompt, generateWithGemini, buildSceneId } from './director.js';
 import { validateScenePacket, safeParseJson } from './schema.js';
-import { initBridgeSender, openStudio, sendScenePacket, normalizeOrigin, getBridgeState } from './bridge-sender.js';
+import { initBridgeSender, openStudio, pingStudio, sendScenePacket, normalizeOrigin, getBridgeState } from './bridge-sender.js';
 
 const state = {
   settings: loadSettings(),
@@ -48,7 +48,7 @@ function init() {
   bindNav();
   bindEvents();
   applySettingsToUi();
-  initBridgeSender({ onLog: addLog, onAck: handleAck });
+  initBridgeSender({ onLog: addLog, onAck: handleAck, onReady: handleStudioReady, onTimeout: handleStudioTimeout });
   updateBridgeTarget();
   updateModeUi();
   refreshUsedHint();
@@ -73,7 +73,7 @@ function bindEls() {
     'trendSearch','trendSort','trendResultCount','trendList','cacheMeta','cacheWindow',
     'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
-    'bridgeTargetLabel','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
+    'bridgeTargetLabel','btnPingStudio','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
     'sumSceneId','sumTrend','sumFrames','sumBeats','sumPayload','sumValidation',
     'settingCacheUrl','settingStudioUrl','settingStudioOrigin','settingGeminiKey','settingGeminiModel','geminiKeyStatus','btnToggleKey','btnSaveSettings','btnClearKey','settingsSaved'
   ];
@@ -151,6 +151,7 @@ function bindEvents() {
     updatePipelineProgress();
   });
 
+  els.btnPingStudio.addEventListener('click', onPingStudio);
   els.btnOpenStudio.addEventListener('click', onOpenStudio);
   els.btnSendStudio.addEventListener('click', onSendStudio);
   els.btnDownloadJson.addEventListener('click', onDownloadJson);
@@ -561,6 +562,41 @@ function renderPacketSummary(packet) {
   }
 }
 
+function onPingStudio() {
+  try {
+    syncSettingsFromInputs(false);
+    const url = state.settings.studioUrl || els.settingStudioUrl.value.trim();
+    if (!url) throw new Error('Studio URL is not set. Configure it in Settings.');
+    pingStudio({
+      studioUrl: url,
+      studioOrigin: state.settings.studioOrigin || els.settingStudioOrigin.value.trim()
+    });
+    setAck('warn', 'Checking Studio bridge...');
+    els.navBridge.textContent = 'pinging';
+  } catch (err) {
+    addLog(err.message, 'err');
+    setAck('err', 'Ping failed');
+    els.navBridge.textContent = 'error';
+  }
+}
+
+function handleStudioReady({ origin }) {
+  // Studio announced ready or answered PING. If a packet send is still awaiting ACK,
+  // keep that status visible; otherwise show the bridge as connected.
+  if (state.delivered) return;
+  const pill = els.ackText.textContent || '';
+  if (/Waiting for ACK/i.test(pill)) return;
+  setAck('ok', `Studio bridge ready (${origin}).`);
+  els.navBridge.textContent = 'ready';
+}
+
+function handleStudioTimeout({ sceneId }) {
+  state.delivered = false;
+  setAck('err', `No ACK for ${sceneId}. Use Download JSON -> Studio Import if needed.`);
+  els.navBridge.textContent = 'timeout';
+  updatePipelineProgress();
+}
+
 function onOpenStudio() {
   try {
     syncSettingsFromInputs(false);
@@ -606,6 +642,8 @@ function onSendStudio() {
     setAck('warn', `Sent ${result.sceneId}. Waiting for ACK...`);
     els.navBridge.textContent = 'sent';
     updatePipelineProgress();
+    els.btnSendStudio.disabled = true;
+    setTimeout(() => { els.btnSendStudio.disabled = false; }, 600);
   } catch (err) {
     addLog(err.message, 'err');
     setAck('err', 'Send failed');

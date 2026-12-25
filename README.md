@@ -46,6 +46,21 @@ Or open with any static host. Then:
 - **Keyboard shortcuts:** `Ctrl/Cmd + Enter` in the trend context or creative brief builds the prompt; `Ctrl/Cmd + Enter` in the packet JSON validates it.
 - Default Studio target is `https://flipbook-studio-orpin.vercel.app/` (editable in Settings).
 
+### Studio bridge behavior
+- **Ping Studio** checks the handshake before sending a packet; a fresh Studio load also announces `STUDIO_READY` to the opener.
+- Sends retry at 0.9s / 2.2s / 4.2s only until an `ACK`/`NACK` arrives (Studio dedupes by `scene_id`), then time out after 8s with a fallback hint.
+- Stale ACKs, unrelated origins, and unknown protocol versions are ignored and logged.
+- Delivery states: `sent` → `acked` / `error` / `timeout`, mirrored in the ACK pill, summary card, and pipeline rail.
+
+### Known Studio receiver limits
+
+These are Studio-side gaps (not fixed from this repo); the helper validates packets before sending so Studio never receives malformed timelines:
+- Studio applies **FPS, camera keys, and captions** from a packet, and only extends frame count (never trims or changes scene duration/audio offsets).
+- `keyframes`, `props`, `sfx_keys`, and per-beat camera/zoom cues are stored as scene metadata (`directorPacket`, `directorBeats`, `directorSfxKeys`) but are **not rendered**, and they are not included in the project save format, so they are lost after save/reload.
+- Studio's envelope check is shallow (protocol/version/event/scene_id/timestamp only); deep validation happens only here in the helper.
+- Studio dedupes by `scene_id` permanently (last 200), so sending an edited packet with the same `scene_id` is ACKed as duplicate and ignored; regenerate the packet to get a new ID.
+- Studio has no UI for its origin allowlist (hardcoded + `localStorage` key `stickman_bridge_allowed_origins`).
+
 ## Trend collector
 
 - Workflow: `.github/workflows/collect-trends.yml`
