@@ -1,4 +1,4 @@
-import { safeParseJson } from './schema.js';
+﻿import { safeParseJson } from './schema.js';
 
 export async function loadTrendsCache(url) {
   const target = (url || './data/trends_cache.json').trim();
@@ -18,17 +18,23 @@ function normalizeCache(data, sourceUrl) {
   }
   const trends = Array.isArray(data.trends) ? data.trends : [];
   const clean = trends
-    .filter(t => t && typeof t === 'object')
-    .map((t, i) => ({
-      rank: Number.isInteger(t.rank) ? t.rank : i + 1,
-      id: String(t.id || slug(t.title || `trend-${i + 1}`)),
-      title: String(t.title || 'Untitled trend'),
-      source: String(t.source || 'unknown'),
-      region: String(t.region || '—'),
-      score: typeof t.score === 'number' ? t.score : 0,
-      velocity: typeof t.velocity === 'number' ? t.velocity : 0,
-      snippet: String(t.snippet || '')
-    }))
+    .filter((t) => t && typeof t === 'object')
+    .map((t, i) => {
+      const url = String(t.url || t.link || t.source_url || '').trim();
+      const collectedAt = String(t.collectedAt || t.collected_at || t.published_at || t.publishedAt || '').trim();
+      return {
+        rank: Number.isInteger(t.rank) ? t.rank : i + 1,
+        id: String(t.id || slug(t.title || `trend-${i + 1}`)),
+        title: String(t.title || 'Untitled trend'),
+        source: String(t.source || 'unknown'),
+        region: String(t.region || 'GLOBAL'),
+        score: typeof t.score === 'number' ? t.score : 0,
+        velocity: typeof t.velocity === 'number' ? t.velocity : 0,
+        snippet: String(t.snippet || ''),
+        url,
+        collectedAt
+      };
+    })
     .sort((a, b) => (b.score - a.score) || (a.rank - b.rank));
 
   return {
@@ -63,7 +69,7 @@ export function formatAge(isoString) {
 }
 
 export function formatDateTime(isoString) {
-  if (!isoString) return '—';
+  if (!isoString) return '-';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
   return d.toLocaleString(undefined, {
