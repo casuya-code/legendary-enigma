@@ -145,3 +145,90 @@ export function listIdeaDecisions() {
   const data = loadIdeaDecisions();
   return Object.values(data.items || {}).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 }
+
+const IDEAS_BOARD_KEY = 'ah_ideas_board_v1';
+const SLATE_KEY = 'ah_weekly_slate_v1';
+const CHANNEL_KEY = 'ah_channel_results_v1';
+
+function safeParse(raw, fallback) { try { return JSON.parse(raw); } catch { return fallback; } }
+
+export function loadIdeasBoard() {
+  const data = safeParse(localStorage.getItem(IDEAS_BOARD_KEY) || '', { items: [] });
+  const items = Array.isArray(data.items) ? data.items : [];
+  return { items };
+}
+export function saveIdeasBoard(board) {
+  const safe = { items: Array.isArray(board?.items) ? board.items.slice(0, 300) : [] };
+  localStorage.setItem(IDEAS_BOARD_KEY, JSON.stringify(safe));
+  return safe;
+}
+export function upsertIdeaBrief(entry) {
+  const board = loadIdeasBoard();
+  const id = String(entry?.id || '').trim() || ('idea-' + Date.now());
+  const now = new Date().toISOString();
+  const prev = board.items.find((x) => x && x.id === id) || {};
+  const next = { ...prev, ...entry, id, updatedAt: now, createdAt: prev.createdAt || now };
+  const rest = board.items.filter((x) => x && x.id !== id);
+  board.items = [next, ...rest];
+  saveIdeasBoard(board);
+  return next;
+}
+export function removeIdeaBrief(id) {
+  const board = loadIdeasBoard();
+  board.items = board.items.filter((x) => x && x.id !== id);
+  saveIdeasBoard(board);
+  return board;
+}
+export function listIdeaBriefs() { return loadIdeasBoard().items; }
+
+export function loadWeeklySlate() {
+  const d = safeParse(localStorage.getItem(SLATE_KEY) || '', null);
+  return {
+    weekOf: d?.weekOf || new Date().toISOString().slice(0,10),
+    timely: d?.timely || '',
+    evergreen: d?.evergreen || '',
+    experimental: d?.experimental || '',
+    notes: d?.notes || ''
+  };
+}
+export function saveWeeklySlate(patch) {
+  const next = { ...loadWeeklySlate(), ...(patch || {}) };
+  localStorage.setItem(SLATE_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function loadChannelResults() {
+  const d = safeParse(localStorage.getItem(CHANNEL_KEY) || '', { items: [] });
+  return { items: Array.isArray(d.items) ? d.items : [] };
+}
+export function saveChannelResults(data) {
+  const safe = { items: Array.isArray(data?.items) ? data.items.slice(0, 300) : [] };
+  localStorage.setItem(CHANNEL_KEY, JSON.stringify(safe));
+  return safe;
+}
+export function addChannelResult(entry) {
+  const data = loadChannelResults();
+  const item = { id: 'res-' + Date.now(), createdAt: new Date().toISOString(), ...entry };
+  data.items = [item, ...data.items.filter(Boolean)];
+  saveChannelResults(data);
+  return item;
+}
+export function removeChannelResult(id) {
+  const data = loadChannelResults();
+  data.items = data.items.filter((x) => x && x.id !== id);
+  saveChannelResults(data);
+  return data;
+}
+export function summarizeChannelLearnings(limit = 5) {
+  const items = loadChannelResults().items.slice(0, limit);
+  if (!items.length) return 'No channel results recorded yet.';
+  return items.map((r) => {
+    const bits = [r.title || r.ideaId || 'result'];
+    if (r.format) bits.push(r.format);
+    if (r.views) bits.push(r.views + ' views');
+    if (r.retention) bits.push(r.retention + ' retention');
+    if (r.outcome) bits.push('outcome: ' + r.outcome);
+    if (r.note) bits.push('note: ' + r.note);
+    return '- ' + bits.join(' | ');
+  }).join('\n');
+}

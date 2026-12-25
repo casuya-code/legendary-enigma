@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed, setIdeaDecision, getIdeaDecision, listIdeaDecisions } from './storage.js';
+import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed, setIdeaDecision, getIdeaDecision, listIdeaDecisions, upsertIdeaBrief, listIdeaBriefs, removeIdeaBrief, loadWeeklySlate, saveWeeklySlate, addChannelResult, removeChannelResult, loadChannelResults, summarizeChannelLearnings } from './storage.js';
 import { loadTrendsCache, formatAge, formatDateTime, escapeHtml } from './trends.js';
 import { buildDirectorPrompt, generateWithGemini, buildSceneId } from './director.js';
 import { validateScenePacket, safeParseJson } from './schema.js';
@@ -132,7 +132,7 @@ function init() {
   updateModeUi();
   refreshUsedHint();
   const initial = (location.hash || '#trends').replace('#', '');
-  showPage(['trends', 'director', 'bridge', 'settings'].includes(initial) ? initial : 'trends');
+  showPage(['trends', 'director', 'bridge', 'ideas', 'settings'].includes(initial) ? initial : 'trends');
   loadCache().catch((err) => {
     setCacheStatus('err', 'Cache load failed');
     addLog(`Cache load failed: ${err.message}`, 'err');
@@ -141,13 +141,16 @@ function init() {
   renderPacketSummary(null);
   renderTrendEvidence();
   renderIdeaDecision();
+  renderIdeasBoard();
+  renderSlate();
+  renderResults();
   setValidationState('idle', 'Validation: waiting for a scene packet.');
 }
 
 function bindEls() {
   const ids = [
     'pageKicker','pageTitle','pageSub',
-    'navTrendCount','navMode','navBridge','navKey',
+    'navTrendCount','navMode','navBridge','navKey','navIdeas',
     'pipeCollect','pipeDirect','pipeSend',
     'cacheStatusPill','cacheStatusDot','cacheStatusText','btnRefreshCache',
     'statUpdated','statUpdatedAge','statTrendCount','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
@@ -454,6 +457,139 @@ function renderSelectedTrend() {
   els.statTrendMeta.textContent = `${t.region} Ã‚Â· ${t.source} Ã‚Â· score ${t.score}`;
 }
 
+function onSaveIdeaBrief() {
+  const t = getSelectedTrend();
+  const plan = readIdeaPlanFromUi();
+  const id = (t?.id ? 'idea-' + t.id : 'idea-manual-' + Date.now());
+  const entry = {
+    id,
+    trendId: t?.id || '',
+    title: t?.title || plan.premise || 'Manual idea',
+    source: t?.source || '',
+    url: t?.url || '',
+    score: t?.score ?? null,
+    velocity: t?.velocity ?? null,
+    snippet: t?.snippet || '',
+    plan,
+    fitSummary: fitSummaryFromPlan(plan),
+    decision: t ? (getIdeaDecision(t.id) || null) : null
+  };
+  upsertIdeaBrief(entry);
+  renderIdeasBoard();
+  addLog('Idea brief saved: ' + entry.title, 'ok');
+}
+
+function renderIdeasBoard() {
+  const items = listIdeaBriefs();
+  if (els.navIdeas) els.navIdeas.textContent = String(items.length);
+  if (els.ideasCount) els.ideasCount.textContent = items.length + ' saved';
+  if (!els.ideasList) return;
+  if (!items.length) {
+    els.ideasList.innerHTML = '<div class="evidence-empty">No saved idea briefs yet. Build a plan in Director and click “Save current brief”.</div>';
+    return;
+  }
+  els.ideasList.innerHTML = items.slice(0, 30).map((it) => {
+    const meta = [it.source, it.plan?.format, it.decision?.status].filter(Boolean).join(' / ');
+    return '<div class="idea-item">' +
+      '<div class="idea-item-main">' +
+        '<div class="idea-item-title">' + escapeHtml(it.title || 'Untitled') + '</div>' +
+        '<div class="idea-item-meta">' + escapeHtml(meta || 'saved brief') + '</div>' +
+        (it.plan?.premise ? '<div class="idea-item-meta">' + escapeHtml(it.plan.premise) + '</div>' : '') +
+      '</div>' +
+      '<div class="idea-item-actions">' +
+        '<button class="btn btn-ghost btn-small" data-idea-load="' + escapeHtml(it.id) + '" type="button">Load</button>' +
+        '<button class="btn btn-ghost btn-small" data-idea-del="' + escapeHtml(it.id) + '" type="button">Delete</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  els.ideasList.querySelectorAll('[data-idea-load]').forEach((btn) => btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-idea-load');
+    const it = listIdeaBriefs().find((x) => x.id === id);
+    if (!it) return;
+    state.ideaPlan = { ...defaultIdeaPlan(), ...(it.plan || {}) };
+    saveIdeaPlan(state.ideaPlan);
+    restoreIdeaPlanToUi();
+    if (it.trendId) {
+      state.selectedTrendId = it.trendId;
+      renderTrends();
+      fillTrendContext();
+    }
+    addLog('Loaded idea brief: ' + (it.title || id), 'ok');
+    showPage('director');
+  }));
+  els.ideasList.querySelectorAll('[data-idea-del]').forEach((btn) => btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-idea-del');
+    removeIdeaBrief(id);
+    renderIdeasBoard();
+    addLog('Deleted idea brief.', 'warn');
+  }));
+}
+
+function onSaveSlate() {
+  saveWeeklySlate({
+    weekOf: els.slateWeekOf?.value || '',
+    timely: (els.slateTimely?.value || '').trim(),
+    evergreen: (els.slateEvergreen?.value || '').trim(),
+    experimental: (els.slateExperimental?.value || '').trim(),
+    notes: (els.slateNotes?.value || '').trim()
+  });
+  renderSlate();
+  addLog('Weekly slate saved.', 'ok');
+}
+function renderSlate() {
+  const s = loadWeeklySlate();
+  if (els.slateWeekOf) els.slateWeekOf.value = s.weekOf || '';
+  if (els.slateTimely) els.slateTimely.value = s.timely || '';
+  if (els.slateEvergreen) els.slateEvergreen.value = s.evergreen || '';
+  if (els.slateExperimental) els.slateExperimental.value = s.experimental || '';
+  if (els.slateNotes) els.slateNotes.value = s.notes || '';
+  if (els.slateMeta) els.slateMeta.textContent = s.weekOf ? ('week of ' + s.weekOf) : 'this week';
+}
+
+function onAddResult() {
+  const title = (els.resultTitle?.value || '').trim();
+  if (!title) { addLog('Add a video/idea title for the result.', 'warn'); return; }
+  addChannelResult({
+    title,
+    format: (els.resultFormat?.value || '').trim(),
+    views: (els.resultViews?.value || '').trim(),
+    retention: (els.resultRetention?.value || '').trim(),
+    outcome: (els.resultOutcome?.value || 'average').trim(),
+    note: (els.resultNote?.value || '').trim()
+  });
+  if (els.resultTitle) els.resultTitle.value = '';
+  if (els.resultFormat) els.resultFormat.value = '';
+  if (els.resultViews) els.resultViews.value = '';
+  if (els.resultRetention) els.resultRetention.value = '';
+  if (els.resultNote) els.resultNote.value = '';
+  renderResults();
+  addLog('Channel result saved.', 'ok');
+}
+function renderResults() {
+  const items = loadChannelResults().items;
+  if (els.resultsCount) els.resultsCount.textContent = items.length + ' results';
+  if (!els.resultsList) return;
+  if (!items.length) {
+    els.resultsList.innerHTML = '<div class="evidence-empty">No channel results yet. Add real outcomes to improve future idea choices.</div>';
+    return;
+  }
+  els.resultsList.innerHTML = items.slice(0, 20).map((r) => {
+    const meta = [r.format, r.views ? r.views + ' views' : '', r.retention ? r.retention + ' retention' : '', r.outcome].filter(Boolean).join(' / ');
+    return '<div class="idea-item">' +
+      '<div class="idea-item-main">' +
+        '<div class="idea-item-title">' + escapeHtml(r.title || 'Result') + '</div>' +
+        '<div class="idea-item-meta">' + escapeHtml(meta) + '</div>' +
+        (r.note ? '<div class="idea-item-meta">' + escapeHtml(r.note) + '</div>' : '') +
+      '</div>' +
+      '<div class="idea-item-actions"><button class="btn btn-ghost btn-small" data-result-del="' + escapeHtml(r.id) + '" type="button">Delete</button></div>' +
+    '</div>';
+  }).join('');
+  els.resultsList.querySelectorAll('[data-result-del]').forEach((btn) => btn.addEventListener('click', () => {
+    removeChannelResult(btn.getAttribute('data-result-del'));
+    renderResults();
+  }));
+}
+
 function onSaveIdeaDecision() {
   const t = getSelectedTrend();
   if (!t) { addLog('Select a trend before saving an idea decision.', 'warn'); return; }
@@ -553,12 +689,13 @@ function onBuildPrompt() {
   if (t) markTrendUsed(t.id);
   const used = loadUsed();
   const plan = readIdeaPlanFromUi();
+  const learnings = summarizeChannelLearnings(5);
   const evidence = {
     sourceUrl: t?.url || '',
     collectedAt: t?.collectedAt || t?.age || '',
     sources: t ? [t.source, t.url].filter(Boolean) : [],
     confidence: t ? (t.confidence || ((t.sources && t.sources.length > 1) ? 'medium (multi-source)' : 'low (single source)')) : '',
-    notes: t?.snippet || ''
+    notes: (t?.snippet || '') + (learnings ? ('\\nChannel learnings (use to improve choice):\\n' + learnings) : '')
   };
   const prompt = buildDirectorPrompt({
     trend: t,

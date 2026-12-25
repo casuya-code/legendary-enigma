@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0b0f14" />
-  <title>Animation Helper — Trend Director</title>
+  <title>Trend Radar - Animationhelper</title>
   <meta name="description" content="24/7 trend collector + director coach + studio bridge helper for the 2D Stickman Animation Studio." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='7' width='32' height='32' fill='%23161d18'/%3E%3Ccircle cx='10' cy='10' r='3' fill='%237dd3a8'/%3E%3Ccircle cx='22' cy='10' r='3' fill='%237dd3a8' opacity='.35'/%3E%3Ccircle cx='10' cy='22' r='3' fill='%237dd3a8' opacity='.55'/%3E%3Ccircle cx='22' cy='22' r='3' fill='%239ae6bf'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -48,6 +48,13 @@
           </span>
           <span class="nav-label">Bridge</span>
           <span class="nav-meta" id="navBridge">idle</span>
+        </button>
+        <button class="nav-item" data-nav="ideas" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 4h7l3 3v13H7V4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4v3h3M9.5 12h5M9.5 15.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span class="nav-label">Ideas &amp; Slate</span>
+          <span class="nav-meta" id="navIdeas">0</span>
         </button>
         <button class="nav-item" data-nav="settings" type="button">
           <span class="nav-icon" aria-hidden="true">
@@ -486,6 +493,52 @@
                     <div class="summary-row"><span class="summary-k">payload keys</span><span class="summary-v" id="sumPayload">—</span></div>
                     <div class="summary-row"><span class="summary-k">validation</span><span class="summary-v" id="sumValidation">not validated</span></div>
                   </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="page" data-page="ideas" id="page-ideas">
+          <section class="panel">
+            <div class="panel-head">
+              <div class="panel-head-title">
+                <div class="panel-kicker">Part D - Planning</div>
+                <h2 class="panel-title">Ideas &amp; Weekly Slate</h2>
+              </div>
+              <div class="panel-head-actions">
+                <button class="btn btn-secondary" id="btnSaveIdeaBrief" type="button">Save current brief</button>
+              </div>
+            </div>
+            <div class="panel-body director-body">
+              <div class="director-grid director-grid-3">
+                <div class="field-card">
+                  <div class="field-card-head"><span class="label-row"><span class="field-label">Weekly slate</span><button type="button" class="info-tip" aria-label="Slate info" data-tip="Plan a small weekly slate: one timely, one evergreen, one experimental.">i</button></span><span class="field-hint" id="slateMeta">this week</span></div>
+                  <label class="decision-field"><span class="decision-label">Week of</span><input id="slateWeekOf" class="input" type="date" /></label>
+                  <label class="decision-field"><span class="decision-label">Timely slot</span><input id="slateTimely" class="input" type="text" placeholder="Timely topic / idea id" /></label>
+                  <label class="decision-field"><span class="decision-label">Evergreen slot</span><input id="slateEvergreen" class="input" type="text" placeholder="Evergreen topic / idea id" /></label>
+                  <label class="decision-field"><span class="decision-label">Experimental slot</span><input id="slateExperimental" class="input" type="text" placeholder="Experimental idea / id" /></label>
+                  <label class="decision-field"><span class="decision-label">Notes</span><textarea id="slateNotes" class="input textarea" rows="3" placeholder="Why this slate? What to test?"></textarea></label>
+                  <div class="actions-row"><button class="btn btn-secondary" id="btnSaveSlate" type="button">Save slate</button></div>
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head"><span class="label-row"><span class="field-label">Saved idea briefs</span><button type="button" class="info-tip" aria-label="Saved ideas info" data-tip="Saved briefs from Director. Review, reuse, or assign to slate.">i</button></span><span class="field-hint" id="ideasCount">0 saved</span></div>
+                  <div class="ideas-list" id="ideasList"><div class="evidence-empty">No saved idea briefs yet. Build a plan in Director and click “Save current brief”.</div></div>
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head"><span class="label-row"><span class="field-label">Channel results (manual feedback)</span><button type="button" class="info-tip" aria-label="Channel results info" data-tip="Record real results so the manager learns what works for your channel.">i</button></span><span class="field-hint" id="resultsCount">0 results</span></div>
+                  <div class="director-grid director-grid-2">
+                    <label class="decision-field"><span class="decision-label">Video / idea title</span><input id="resultTitle" class="input" type="text" placeholder="Video title or idea" /></label>
+                    <label class="decision-field"><span class="decision-label">Format</span><input id="resultFormat" class="input" type="text" placeholder="e.g. 9:16 short, 12s" /></label>
+                  </div>
+                  <div class="director-grid director-grid-3">
+                    <label class="decision-field"><span class="decision-label">Views</span><input id="resultViews" class="input" type="text" placeholder="e.g. 12k" /></label>
+                    <label class="decision-field"><span class="decision-label">Retention</span><input id="resultRetention" class="input" type="text" placeholder="e.g. 42%" /></label>
+                    <label class="decision-field"><span class="decision-label">Outcome</span><select id="resultOutcome" class="input select-input"><option value="good">Good</option><option value="average">Average</option><option value="poor">Poor</option></select></label>
+                  </div>
+                  <label class="decision-field"><span class="decision-label">Learning note</span><textarea id="resultNote" class="input textarea" rows="3" placeholder="What worked / what didn't? Hook, topic, style, length..."></textarea></label>
+                  <div class="actions-row"><button class="btn btn-secondary" id="btnAddResult" type="button">Add result</button></div>
+                  <div class="ideas-list" id="resultsList"><div class="evidence-empty">No channel results yet. Add real outcomes to improve future idea choices.</div></div>
                 </div>
               </div>
             </div>
