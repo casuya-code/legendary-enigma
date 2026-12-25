@@ -121,6 +121,49 @@ Rules:
 - Keep headline short (3-5 words).`;
 }
 
+export function buildIdeaPlanPrompt({ trend, evidence = {}, channelLearnings = '' }) {
+  const trendLine = trend
+    ? `Selected trend: "${trend.title}" (id: ${trend.id}, region: ${trend.region || 'GLOBAL'}, score: ${trend.score ?? 0}, velocity: ${trend.velocity ?? 0}, source: ${trend.source || 'unknown'})
+Snippet: ${trend.snippet || '(none)'}`
+    : 'Selected trend: (manual / none provided)';
+  const evidenceLines = [];
+  if (evidence.sourceUrl) evidenceLines.push('Source URL: ' + evidence.sourceUrl);
+  if (evidence.collectedAt) evidenceLines.push('Collected/seen: ' + evidence.collectedAt);
+  if (evidence.sources && evidence.sources.length) evidenceLines.push('Sources: ' + evidence.sources.join(' | '));
+  if (evidence.confidence) evidenceLines.push('Evidence confidence: ' + evidence.confidence);
+  if (evidence.notes) evidenceLines.push('Evidence notes: ' + evidence.notes);
+  const evidenceBlock = evidenceLines.length ? evidenceLines.join('\n') : 'No extra evidence provided.';
+  return `You are an Idea Generation Manager for a short-form stickman animation channel.
+Your job: fill the idea-planning gaps for the selected trend. Be specific, practical, and honest about uncertainty.
+
+## Trend evidence
+${trendLine}
+${evidenceBlock}
+${channelLearnings ? '\n## Channel learnings\n' + channelLearnings : ''}
+
+## What to produce
+Return VALID JSON only (no markdown). Use this exact shape:
+{
+  "audience_question": "What viewers are curious about (one clear question)",
+  "premise": "One-sentence episode premise",
+  "hook": "First 2 seconds visual/question",
+  "payoff": "Ending answer/twist/loop",
+  "format": "e.g. 9:16 short, 10-12s, 24fps, caption language/style",
+  "visuals": "Stickman roles, props, setting, 3-5 visual moments",
+  "extra_direction": "Tone/language/constraints/factual caution",
+  "fit": { "growing": true, "audience": true, "story": true, "visual": true, "trust": false },
+  "why_now": "Short reason this is worth making now",
+  "risk_note": "What to verify / what is uncertain"
+}
+
+Rules:
+- Make it a stickman-friendly visual story (clear setup -> escalation -> payoff).
+- If evidence is weak, set fit.trust to false and add a risk_note.
+- Do not invent facts; if uncertain, keep claims generic.
+- Keep it producible in 10-12 seconds.
+`;
+}
+
 export async function generateWithGemini({ apiKey, model, prompt }) {
   const m = (model || 'gemini-3.5-flash-lite').trim();
   const key = (apiKey || '').trim();

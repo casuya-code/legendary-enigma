@@ -1,6 +1,6 @@
 import { loadSettings, saveSettings, clearGeminiKey, loadUsed, markTrendUsed, markPropsUsed, resetUsed, setIdeaDecision, getIdeaDecision, listIdeaDecisions, upsertIdeaBrief, listIdeaBriefs, removeIdeaBrief, loadWeeklySlate, saveWeeklySlate, addChannelResult, removeChannelResult, loadChannelResults, summarizeChannelLearnings } from './storage.js';
 import { loadTrendsCache, formatAge, formatDateTime, escapeHtml } from './trends.js';
-import { buildDirectorPrompt, generateWithGemini, buildSceneId } from './director.js';
+import { buildDirectorPrompt, buildIdeaPlanPrompt, generateWithGemini, buildSceneId } from './director.js';
 import { validateScenePacket, safeParseJson } from './schema.js';
 import { initBridgeSender, openStudio, pingStudio, sendScenePacket, normalizeOrigin, getBridgeState } from './bridge-sender.js';
 
@@ -155,7 +155,7 @@ function bindEls() {
     'cacheStatusPill','cacheStatusDot','cacheStatusText','btnRefreshCache',
     'statUpdated','statUpdatedAge','statTrendCount','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
     'trendSearch','trendSort','trendResultCount','trendList','cacheMeta','cacheWindow',
-    'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
+    'trendContext','trendContextHint','creativeBrief','btnAutofillPlan','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
   'trendEvidence','evidenceStatus','ideaAudience','ideaPremise','ideaHook','ideaPayoff','ideaFormat','ideaVisuals','fitGrowing','fitAudience','fitStory','fitVisual','fitTrust','fitNote',
   'ideaDecisionMeta','ideaDecisionStatus','ideaDecisionReason','btnSaveIdeaDecision',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
@@ -212,6 +212,7 @@ function bindEvents() {
     });
   });
 
+  if (els.btnAutofillPlan) els.btnAutofillPlan.addEventListener('click', onAutofillPlan);
   els.btnBuildPrompt.addEventListener('click', onBuildPrompt);
   els.btnGenerate.addEventListener('click', onGenerate);
   els.btnCopyPrompt.addEventListener('click', async () => {
@@ -682,6 +683,57 @@ function fillTrendContext() {
     els.trendContext.dataset.autofill = '1';
   }
   els.trendContextHint.textContent = 'selected from cache';
+}
+
+async function onAutofillPlan() {
+  const t = getSelectedTrend();
+  if (!t && !(els.trendContext?.value || '').trim()) {
+    addLog('Select a trend or enter context before auto-filling a plan.', 'warn');
+    setValidationState('warn', 'Select a trend first so AI can fill the idea gaps.');
+    return;
+  }
+  if (els.btnAutofillPlan) { els.btnAutofillPlan.disabled = true; els.btnAutofillPlan.textContent = 'Filling plan...'; }
+  try {
+    const learnings = summarizeChannelLearnings(5);
+    const evidence = {
+      sourceUrl: t?.url || '',
+      collectedAt: t?.collectedAt || t?.age || '',
+      sources: t ? [t.source, t.url].filter(Boolean) : [],
+      confidence: t ? (t.confidence || ((t.sources && t.sources.length > 1) ? 'medium (multi-source)' : 'low (single source)')) : '',
+      notes: (t?.snippet || '') + (els.trendContext?.value ? ('\nContext:\n' + els.trendContext.value) : '')
+    };
+    const prompt = buildIdeaPlanPrompt({ trend: t, evidence, channelLearnings: learnings });
+    const model = (els.settingGeminiModel?.value?.trim() || state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
+    const apiKey = (els.settingGeminiKey?.value || state.settings.geminiKey || '').trim();
+    addLog('Auto-filling idea plan with AI...', 'warn');
+    const jsonText = await generateWithGemini({ apiKey, model, prompt });
+    const parsed = safeParseJson(jsonText);
+    if (!parsed.ok || !parsed.value || typeof parsed.value !== 'object') throw new Error('AI returned invalid plan JSON.');
+    const plan = parsed.value;
+    if (els.ideaAudience) els.ideaAudience.value = String(plan.audience_question || plan.audienceQuestion || '').trim();
+    if (els.ideaPremise) els.ideaPremise.value = String(plan.premise || '').trim();
+    if (els.ideaHook) els.ideaHook.value = String(plan.hook || '').trim();
+    if (els.ideaPayoff) els.ideaPayoff.value = String(plan.payoff || '').trim();
+    if (els.ideaFormat) els.ideaFormat.value = String(plan.format || '').trim();
+    if (els.ideaVisuals) els.ideaVisuals.value = String(plan.visuals || plan.visual_moments || '').trim();
+    const extra = [plan.extra_direction || plan.extraDirection || '', plan.why_now ? ('Why now: ' + plan.why_now) : '', plan.risk_note ? ('Risk: ' + plan.risk_note) : ''].filter(Boolean).join('\n');
+    if (els.creativeBrief && extra) els.creativeBrief.value = extra;
+    const fit = plan.fit || {};
+    if (els.fitGrowing) els.fitGrowing.checked = !!fit.growing;
+    if (els.fitAudience) els.fitAudience.checked = !!fit.audience;
+    if (els.fitStory) els.fitStory.checked = !!fit.story;
+    if (els.fitVisual) els.fitVisual.checked = !!fit.visual;
+    if (els.fitTrust) els.fitTrust.checked = !!fit.trust;
+    persistIdeaPlan();
+    renderFitNote();
+    setValidationState('ok', 'Idea plan auto-filled. Review/edit it, then build prompt / generate scene packet.');
+    addLog('Idea plan auto-filled by AI. Review before generating.', 'ok');
+  } catch (err) {
+    addLog('Auto-fill plan failed: ' + (err.message || String(err)), 'err');
+    setValidationState('err', 'Auto-fill plan failed: ' + (err.message || String(err)));
+  } finally {
+    if (els.btnAutofillPlan) { els.btnAutofillPlan.disabled = false; els.btnAutofillPlan.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 3l1.7 4.3L17 9l-4.3 1.7L11 15l-1.7-4.3L5 9l4.3-1.7L11 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg> Auto-fill plan (AI)'; }
+  }
 }
 
 function onBuildPrompt() {
