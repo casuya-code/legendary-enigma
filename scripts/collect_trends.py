@@ -422,6 +422,22 @@ def is_valid_cache(data: dict[str, Any]) -> bool:
     return isinstance(data, dict) and isinstance(data.get("trends"), list) and len(data["trends"]) > 0 and isinstance(data.get("updated_at"), str)
 
 
+def is_current_date_item(item: Item, ref: datetime) -> bool:
+    # Google Trends / YouTube trending feeds represent what's trending now.
+    if item.source.startswith("google_trends_") or item.source.startswith("youtube_"):
+        if item.published_at is None:
+            return True
+        age_hours = (ref - item.published_at).total_seconds() / 3600.0
+        return age_hours <= 48
+    # News/RSS: keep items from current UTC date, or within last 24h as timezone buffer.
+    if item.published_at is None:
+        # No timestamp on a news item: keep it (feed is current) but recency boost will be low.
+        return True
+    age_hours = (ref - item.published_at).total_seconds() / 3600.0
+    same_utc_date = item.published_at.date() == ref.date()
+    return same_utc_date or age_hours <= 24
+
+
 def main() -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     ref = now_utc()
@@ -443,8 +459,17 @@ def main() -> int:
         sources_used.append("youtube_tz")
         log(f"[ok] youtube_tz: {len(yt_items)} items")
 
+    # Prefer current-date / fresh items. Google Trends feeds are inherently current.
+    current_items = [it for it in all_items if is_current_date_item(it, ref)]
+    dropped = len(all_items) - len(current_items)
+    if dropped:
+        log(f"[info] filtered out {dropped} old/non-current items (kept {len(current_items)}/{len(all_items)})")
+    items_for_scoring = current_items if current_items else all_items
+    if not current_items and all_items:
+        log("[warn] current-date filter removed all items; falling back to unfiltered items.")
+
     prev_scores = load_previous()
-    trends = dedupe_and_score(all_items, prev_scores)
+    trends = dedupe_and_score(items_for_scoring, prev_scores)
 
     if not trends:
         last_good = load_last_good()
@@ -456,7 +481,8 @@ def main() -> int:
 
     cache = {
         "updated_at": iso_z(ref),
-        "window_hours": 3,
+        "trend_date": ref.date().isoformat(),
+        "window_hours": 24,
         "sources_used": sources_used,
         "trends": [{k: v for k, v in t.items() if not k.startswith("_")} for t in trends],
     }

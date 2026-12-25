@@ -346,7 +346,7 @@ function renderCacheMeta() {
   const c = state.cache;
   if (!c) return;
   els.cacheMeta.textContent = `Cache: ${c.sourceUrl}`;
-  els.cacheWindow.textContent = 'Window: ' + (c.window_hours ?? '-') + 'h';
+  els.cacheWindow.textContent = 'Window: ' + (c.window_hours ?? '-') + 'h' + (c.trend_date ? ' / date: ' + c.trend_date : '');
   els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : '-';
   const age = formatAge(c.updated_at);
   els.statUpdatedAge.textContent = c.updated_at ? `Updated ${age}` : 'No updated_at in cache';

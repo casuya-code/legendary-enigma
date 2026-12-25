@@ -56,6 +56,7 @@ function normalizeCache(data, sourceUrl) {
 
   return {
     updated_at: typeof data.updated_at === 'string' ? data.updated_at : null,
+    trend_date: typeof data.trend_date === 'string' ? data.trend_date : null,
     window_hours: typeof data.window_hours === 'number' ? data.window_hours : null,
     sources_used: Array.isArray(data.sources_used) ? data.sources_used.map(String) : [],
     trends: clean,
