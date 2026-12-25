@@ -16,19 +16,96 @@ const state = {
 
 const els = {};
 
+const IDEA_PLAN_KEY = 'animationhelper.ideaPlan.v1';
+function defaultIdeaPlan() {
+  return { audienceQuestion:'', premise:'', hook:'', payoff:'', format:'', visuals:'', creativeBrief:'', fitGrowing:false, fitAudience:false, fitStory:false, fitVisual:false, fitTrust:false };
+}
+function loadIdeaPlan() {
+  try {
+    const raw = localStorage.getItem(IDEA_PLAN_KEY);
+    if (!raw) return defaultIdeaPlan();
+    const p = JSON.parse(raw);
+    return { ...defaultIdeaPlan(), ...(p && typeof p === 'object' ? p : {}) };
+  } catch { return defaultIdeaPlan(); }
+}
+function saveIdeaPlan(plan) {
+  const p = { ...defaultIdeaPlan(), ...(plan || {}) };
+  try { localStorage.setItem(IDEA_PLAN_KEY, JSON.stringify(p)); } catch {}
+  return p;
+}
+function readIdeaPlanFromUi() {
+  return {
+    audienceQuestion: (els.ideaAudience?.value || '').trim(),
+    premise: (els.ideaPremise?.value || '').trim(),
+    hook: (els.ideaHook?.value || '').trim(),
+    payoff: (els.ideaPayoff?.value || '').trim(),
+    format: (els.ideaFormat?.value || '').trim(),
+    visuals: (els.ideaVisuals?.value || '').trim(),
+    creativeBrief: (els.creativeBrief?.value || '').trim(),
+    fitGrowing: !!els.fitGrowing?.checked,
+    fitAudience: !!els.fitAudience?.checked,
+    fitStory: !!els.fitStory?.checked,
+    fitVisual: !!els.fitVisual?.checked,
+    fitTrust: !!els.fitTrust?.checked
+  };
+}
+function restoreIdeaPlanToUi() {
+  const p = state.ideaPlan || defaultIdeaPlan();
+  if (els.ideaAudience) els.ideaAudience.value = p.audienceQuestion || '';
+  if (els.ideaPremise) els.ideaPremise.value = p.premise || '';
+  if (els.ideaHook) els.ideaHook.value = p.hook || '';
+  if (els.ideaPayoff) els.ideaPayoff.value = p.payoff || '';
+  if (els.ideaFormat) els.ideaFormat.value = p.format || '';
+  if (els.ideaVisuals) els.ideaVisuals.value = p.visuals || '';
+  if (els.creativeBrief && !els.creativeBrief.value) els.creativeBrief.value = p.creativeBrief || '';
+  if (els.fitGrowing) els.fitGrowing.checked = !!p.fitGrowing;
+  if (els.fitAudience) els.fitAudience.checked = !!p.fitAudience;
+  if (els.fitStory) els.fitStory.checked = !!p.fitStory;
+  if (els.fitVisual) els.fitVisual.checked = !!p.fitVisual;
+  if (els.fitTrust) els.fitTrust.checked = !!p.fitTrust;
+  renderFitNote();
+}
+function persistIdeaPlan() {
+  state.ideaPlan = saveIdeaPlan(readIdeaPlanFromUi());
+  renderFitNote();
+}
+function fitSummaryFromPlan(p) {
+  const checks = [
+    ['growing/timely', !!p.fitGrowing],
+    ['audience fit', !!p.fitAudience],
+    ['clear story', !!p.fitStory],
+    ['visual potential', !!p.fitVisual],
+    ['trustworthy evidence', !!p.fitTrust]
+  ];
+  const yes = checks.filter(([,v]) => v).map(([k]) => k);
+  const no = checks.filter(([,v]) => !v).map(([k]) => k);
+  if (!yes.length && !no.length) return '(not specified)';
+  return 'Pass: ' + (yes.length ? yes.join(', ') : 'none') + '. Missing: ' + (no.length ? no.join(', ') : 'none') + '.';
+}
+function renderFitNote() {
+  if (!els.fitNote) return;
+  const p = readIdeaPlanFromUi();
+  const score = [p.fitGrowing,p.fitAudience,p.fitStory,p.fitVisual,p.fitTrust].filter(Boolean).length;
+  els.fitNote.textContent = score >= 4
+    ? 'Strong candidate (' + score + '/5 checks). Turn it into a clear stickman story.'
+    : score >= 2
+      ? 'Promising but incomplete (' + score + '/5 checks). Tighten the weak parts before generating.'
+      : 'Weak/unclear (' + score + '/5 checks). Pick a trend with clearer evidence or visual story.';
+}
+
 const PAGE_META = {
   trends: {
-    kicker: 'Part A · Signal',
+    kicker: 'Part A Â· Signal',
     title: 'Trend Radar',
     sub: 'Fresh multi-source signals ranked by momentum. Pick a trend to turn into a scene.'
   },
   director: {
-    kicker: 'Part B · Direction',
+    kicker: 'Part B Â· Direction',
     title: 'Director Coach',
     sub: 'Turn the selected trend into a structured, studio-ready scene packet.'
   },
   bridge: {
-    kicker: 'Part C · Delivery',
+    kicker: 'Part C Â· Delivery',
     title: 'Studio Bridge',
     sub: 'Send validated packets to Flipbook Studio and watch for the ACK.'
   },
@@ -45,9 +122,11 @@ document.addEventListener('DOMContentLoaded', init);
 
 function init() {
   bindEls();
+  state.ideaPlan = loadIdeaPlan();
   bindNav();
   bindEvents();
   applySettingsToUi();
+  restoreIdeaPlanToUi();
   initBridgeSender({ onLog: addLog, onAck: handleAck, onReady: handleStudioReady, onTimeout: handleStudioTimeout });
   updateBridgeTarget();
   updateModeUi();
@@ -60,6 +139,7 @@ function init() {
     renderTrends();
   });
   renderPacketSummary(null);
+  renderTrendEvidence();
   setValidationState('idle', 'Validation: waiting for a scene packet.');
 }
 
@@ -72,6 +152,7 @@ function bindEls() {
     'statUpdated','statUpdatedAge','statTrendCount','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
     'trendSearch','trendSort','trendResultCount','trendList','cacheMeta','cacheWindow',
     'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
+  'trendEvidence','evidenceStatus','ideaAudience','ideaPremise','ideaHook','ideaPayoff','ideaFormat','ideaVisuals','fitGrowing','fitAudience','fitStory','fitVisual','fitTrust','fitNote',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
     'bridgeTargetLabel','btnPingStudio','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
     'sumSceneId','sumTrend','sumFrames','sumBeats','sumPayload','sumValidation',
@@ -102,7 +183,7 @@ function showPage(name) {
   if (els.pageKicker) els.pageKicker.textContent = meta.kicker;
   if (els.pageTitle) els.pageTitle.textContent = meta.title;
   if (els.pageSub) els.pageSub.textContent = meta.sub;
-  document.title = `${meta.title} — Animationhelper`;
+  document.title = `${meta.title} â€” Animationhelper`;
   // keep URL hash in sync for refresh/deep-link
   try { history.replaceState(null, '', `#${page}`); } catch (_) {}
   updatePipelineProgress();
@@ -259,8 +340,8 @@ function renderCacheMeta() {
   const c = state.cache;
   if (!c) return;
   els.cacheMeta.textContent = `Cache: ${c.sourceUrl}`;
-  els.cacheWindow.textContent = `Window: ${c.window_hours ?? '—'}h`;
-  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : '—';
+  els.cacheWindow.textContent = `Window: ${c.window_hours ?? 'â€”'}h`;
+  els.statUpdated.textContent = c.updated_at ? formatDateTime(c.updated_at) : 'â€”';
   const age = formatAge(c.updated_at);
   els.statUpdatedAge.textContent = c.updated_at ? `Updated ${age}` : 'No updated_at in cache';
   // stale warning
@@ -301,7 +382,7 @@ function renderTrends() {
   if (!items.length) {
     els.trendList.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">◎</div>
+        <div class="empty-icon">â—Ž</div>
         <div class="empty-title">${state.trends.length ? 'No matching trends' : 'No trends loaded'}</div>
         <div class="empty-text">${state.trends.length ? 'Try a different filter.' : 'Load <code>data/trends_cache.json</code> or set a cache URL in Settings.'}</div>
       </div>`;
@@ -365,21 +446,60 @@ function renderSelectedTrend() {
   }
   els.statTrend.textContent = t.title;
   els.statTrend.title = t.title;
-  els.statTrendMeta.textContent = `${t.region} · ${t.source} · score ${t.score}`;
+  els.statTrendMeta.textContent = `${t.region} Â· ${t.source} Â· score ${t.score}`;
+}
+
+function renderTrendEvidence() {
+  const t = getSelectedTrend();
+  if (!els.trendEvidence) return;
+  if (!t) {
+    els.trendEvidence.innerHTML = '<div class="evidence-empty">Select a trend in Trend Radar to see source, date, score, and why it may be worth making.</div>';
+    if (els.evidenceStatus) els.evidenceStatus.textContent = 'no trend selected';
+    return;
+  }
+  const age = t.collectedAt ? formatAge(t.collectedAt) : (t.age || 'unknown');
+  const when = t.collectedAt ? formatDateTime(t.collectedAt) : 'unknown';
+  const src = escapeHtml(t.source || 'unknown');
+  const url = t.url ? String(t.url) : '';
+  const safeUrl = /^https?:\/\//i.test(url) ? url : '';
+  const conf = t.confidence || (t.sources && t.sources.length > 1 ? 'medium (multi-source)' : 'low (single source)');
+  const sources = Array.isArray(t.sources) && t.sources.length ? t.sources : (t.source ? [t.source] : []);
+  const why = [
+    t.velocity != null ? 'Velocity ' + escapeHtml(String(t.velocity)) : null,
+    t.score != null ? 'Score ' + escapeHtml(String(t.score)) : null,
+    t.region ? 'Region ' + escapeHtml(String(t.region)) : null
+  ].filter(Boolean).join(' / ');
+  els.trendEvidence.innerHTML = ''
+    + '<div class="evidence-title">' + escapeHtml(t.title || 'Untitled trend') + '</div>'
+    + '<div class="evidence-meta">'
+    + '<span class="evidence-pill">' + src + '</span>'
+    + '<span class="evidence-pill">' + escapeHtml(String(t.region || 'GLOBAL')) + '</span>'
+    + '<span class="evidence-pill">score ' + escapeHtml(String(t.score ?? '-')) + '</span>'
+    + '<span class="evidence-pill">vel ' + escapeHtml(String(t.velocity ?? '-')) + '</span>'
+    + '</div>'
+    + '<div class="evidence-row"><span class="evidence-k">Collected</span><span class="evidence-v">' + escapeHtml(when) + ' (' + escapeHtml(age) + ')</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Source link</span><span class="evidence-v">' + (safeUrl ? '<a class="evidence-link" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(safeUrl) + '</a>' : escapeHtml(url || 'not provided')) + '</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Why it may matter</span><span class="evidence-v">' + escapeHtml(t.snippet || 'No snippet provided. Open the source and confirm the real audience question.') + '</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Evidence</span><span class="evidence-v">' + escapeHtml(sources.join(', ') || 'unknown') + ' / confidence: ' + escapeHtml(String(conf)) + (why ? ' / ' + why : '') + '</span></div>'
+    + '<div class="evidence-row"><span class="evidence-k">Decision note</span><span class="evidence-v">Use this as a signal, not proof. Confirm with the source before making factual claims.</span></div>';
+  if (els.evidenceStatus) els.evidenceStatus.textContent = 'from ' + (t.source || 'cache');
 }
 
 function fillTrendContext() {
   const t = getSelectedTrend();
+  renderTrendEvidence();
   if (!t) return;
   const lines = [
-    `Trend: ${t.title}`,
-    `ID: ${t.id}`,
-    `Region: ${t.region}`,
-    `Source: ${t.source}`,
-    `Score: ${t.score}`,
-    `Velocity: ${t.velocity}`,
-    `Snippet: ${t.snippet || ''}`
-  ];
+    'Trend: ' + t.title,
+    'ID: ' + t.id,
+    'Region: ' + t.region,
+    'Source: ' + t.source,
+    'Score: ' + t.score,
+    'Velocity: ' + t.velocity,
+    'Snippet: ' + (t.snippet || ''),
+    t.url ? 'URL: ' + t.url : null,
+    t.collectedAt ? 'Collected: ' + t.collectedAt : null
+  ].filter(Boolean);
   // Only auto-fill if empty or previously auto-filled.
   const current = els.trendContext.value.trim();
   const wasAuto = els.trendContext.dataset.autofill === '1';
@@ -394,11 +514,21 @@ function onBuildPrompt() {
   const t = getSelectedTrend();
   if (t) markTrendUsed(t.id);
   const used = loadUsed();
+  const plan = readIdeaPlanFromUi();
+  const evidence = {
+    sourceUrl: t?.url || '',
+    collectedAt: t?.collectedAt || t?.age || '',
+    sources: t ? [t.source, t.url].filter(Boolean) : [],
+    confidence: t ? (t.confidence || ((t.sources && t.sources.length > 1) ? 'medium (multi-source)' : 'low (single source)')) : '',
+    notes: t?.snippet || ''
+  };
   const prompt = buildDirectorPrompt({
     trend: t,
-    creativeBrief: els.creativeBrief.value,
+    creativeBrief: plan.creativeBrief,
     used,
-    mode: state.settings.mode
+    mode: state.settings.mode,
+    plan: { ...plan, fitSummary: fitSummaryFromPlan(plan) },
+    evidence
   });
   els.promptOutput.value = prompt;
   // mark manual edits as not auto-fill
@@ -502,7 +632,7 @@ function onValidate() {
 
 function setValidationState(kind, text) {
   els.validationBar.className = 'validation-bar' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
-  els.validationIcon.textContent = kind === 'ok' ? '✓' : kind === 'err' ? '✕' : kind === 'warn' ? '!' : '●';
+  els.validationIcon.textContent = kind === 'ok' ? 'âœ“' : kind === 'err' ? 'âœ•' : kind === 'warn' ? '!' : 'â—';
   els.validationText.textContent = text;
 }
 
@@ -531,19 +661,19 @@ function tryParsePacket(text) {
 
 function renderPacketSummary(packet) {
   const p = packet;
-  els.sumSceneId.textContent = p?.scene_id || '—';
-  els.sumTrend.textContent = p?.source_trend?.title || '—';
+  els.sumSceneId.textContent = p?.scene_id || 'â€”';
+  els.sumTrend.textContent = p?.source_trend?.title || 'â€”';
   const fps = p?.timeline_payload?.fps;
   const frames = p?.timeline_payload?.total_frames;
-  els.sumFrames.textContent = (fps || frames) ? `${fps ?? '—'} fps / ${frames ?? '—'} frames` : '—';
+  els.sumFrames.textContent = (fps || frames) ? `${fps ?? 'â€”'} fps / ${frames ?? 'â€”'} frames` : 'â€”';
   const beats = p?.deep_direction?.beats?.length;
-  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : '—';
+  els.sumBeats.textContent = typeof beats === 'number' ? String(beats) : 'â€”';
   if (p?.timeline_payload) {
     const tl = p.timeline_payload;
     const parts = ['props','keyframes','camera_keys','sfx_keys'].map(k => `${k}:${Array.isArray(tl[k]) ? tl[k].length : 0}`);
-    els.sumPayload.textContent = parts.join(' · ');
+    els.sumPayload.textContent = parts.join(' Â· ');
   } else {
-    els.sumPayload.textContent = '—';
+    els.sumPayload.textContent = 'â€”';
   }
   if (!els.jsonOutput.value.trim()) {
     els.sumValidation.textContent = 'empty';
@@ -886,3 +1016,6 @@ function loadSamplePacket() {
   setValidationState('warn', 'Sample loaded. Click Validate JSON to confirm schema.');
   addLog('Sample scene packet loaded.', 'ok');
 }
+
+
+

@@ -1,4 +1,4 @@
-import { getRigIds } from './schema.js';
+﻿import { getRigIds } from './schema.js';
 import { slug } from './trends.js';
 
 export function buildSceneId(trendTitle) {
@@ -9,20 +9,48 @@ export function buildSceneId(trendTitle) {
   return `scene-${base}-${stamp}`;
 }
 
-export function buildDirectorPrompt({ trend, creativeBrief, used, mode }) {
+export function buildDirectorPrompt({ trend, creativeBrief, used, mode, plan = {}, evidence = {} }) {
   const rigIds = getRigIds().join(', ');
   const usedTrends = (used?.trends || []).slice(0, 30).join(', ') || '(none)';
   const usedProps = (used?.props || []).slice(0, 40).join(', ') || '(none)';
   const trendLine = trend
-    ? `Selected trend: "${trend.title}" (id: ${trend.id}, region: ${trend.region}, score: ${trend.score}, velocity: ${trend.velocity}, source: ${trend.source})\nSnippet: ${trend.snippet || '(none)'}`
+    ? `Selected trend: "${trend.title}" (id: ${trend.id}, region: ${trend.region || 'GLOBAL'}, score: ${trend.score ?? 0}, velocity: ${trend.velocity ?? 0}, source: ${trend.source || 'unknown'})\nSnippet: ${trend.snippet || '(none)'}`
     : 'Selected trend: (manual / none provided)';
+  const evidenceLines = [];
+  if (evidence.sourceUrl) evidenceLines.push(`Source URL: ${evidence.sourceUrl}`);
+  if (evidence.collectedAt) evidenceLines.push(`Collected/seen: ${evidence.collectedAt}`);
+  if (evidence.sources && evidence.sources.length) evidenceLines.push(`Sources: ${evidence.sources.join(' | ')}`);
+  if (evidence.confidence) evidenceLines.push(`Evidence confidence: ${evidence.confidence}`);
+  if (evidence.notes) evidenceLines.push(`Evidence notes: ${evidence.notes}`);
+  const evidenceBlock = evidenceLines.length ? evidenceLines.join('\n') : 'No extra evidence provided (use the selected trend context carefully; do not invent facts).';
   const briefLine = creativeBrief && creativeBrief.trim() ? creativeBrief.trim() : '(none)';
+  const planBlock = [
+    `Audience question: ${plan.audienceQuestion || '(not specified)'}`,
+    `One-sentence premise: ${plan.premise || '(not specified)'}`,
+    `Hook (first 2 seconds): ${plan.hook || '(not specified)'}`,
+    `Ending/payoff: ${plan.payoff || '(not specified)'}`,
+    `Format/length: ${plan.format || '9:16 short, 10-12 seconds (240-288 frames @ 24fps)'}`,
+    `Visual moments/props/roles: ${plan.visuals || '(not specified)'}`,
+    `Fit checks: ${plan.fitSummary || '(not specified)'}`,
+    `Factual/source notes: ${plan.sourceNotes || '(none; if facts are uncertain, keep claims generic and label imagined parts as fiction in the concept)'}`
+  ].join('\n');
 
-  return `You are a deep Director Coach for a 2D Stickman Animation Studio.
-Your job: turn the trend into a production-ready, scroll-stopping stickman scene packet.
+  return `You are the Idea Generation Manager + Director Coach for a 2D Stickman Animation Studio.
+Your job: turn a real trend into a clear, entertaining, production-ready stickman scene packet.
 
+## 1) Trend evidence (traceable)
 ${trendLine}
-Creative constraint: ${briefLine}
+${evidenceBlock}
+
+## 2) Idea plan (must follow)
+${planBlock}
+Extra creative constraints: ${briefLine}
+
+## 3) Decision rules (use these before choosing the angle)
+- Answer: what are people paying attention to right now, and why?
+- Choose an angle that fits a stickman channel and is worth making now.
+- Prefer ideas with growing/timely interest, clear audience fit, strong story potential, strong visual potential, fresh angle, feasible effort, and trustworthy evidence.
+- If evidence is weak, avoid fake certainty; make the concept entertaining without presenting unsupported claims as facts.
 
 ANTI-REPETITION (do not repeat these trend metaphors, gags, or props):
 - used_trends: ${usedTrends}
@@ -41,9 +69,9 @@ STUDIO CONSTRAINTS (must follow exactly):
 - Include camera zoom/shake cues and frame-exact SFX markers.
 - Output must be VALID JSON only. No markdown, no commentary.
 
-REQUIRED 4-LAYER THINKING (embed in output):
-1) Visual metaphor & hook psychology: map the real trend to a physical prop/enemy/UI metaphor and explain why the first 2 seconds stop scroll.
-2) Frame-by-frame choreography (24 FPS, 240-288): 4 beats with anticipation, smear, follow-through.
+REQUIRED CREATIVE LAYERS (embed in the packet content):
+1) Visual metaphor & hook psychology: map the trend to a physical prop/enemy/UI metaphor and explain why the first 2 seconds stop scroll.
+2) Story choreography (24 FPS, 240-288): setup -> problem/escalation -> climax -> payoff/loop, with anticipation, smear, follow-through.
 3) 12-joint rig & FX instructions: use actual rig IDs, poses, props, IK foot pinning, pole flips, transitions, hand-socket props, hitstop (3-5 frames), camera zoom/shake.
 4) Audio & cover blueprint: frame-exact SFX markers, best cover frame, 3-5 word headline, 9:16 and 4:5.
 

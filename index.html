@@ -208,7 +208,20 @@
                 <span class="flow-step"><span class="flow-num">4</span>Send to Studio</span>
               </div>
 
-              <div class="director-grid">
+              <div class="director-grid director-grid-3">
+                <div class="field-card evidence-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <span class="field-label">Trend evidence</span>
+                      <button type="button" class="info-tip" aria-label="Trend evidence info" data-tip="Traceable source for the selected trend. Use this to decide if it is real, timely, and worth making.">i</button>
+                    </span>
+                    <span class="field-hint" id="evidenceStatus">no trend selected</span>
+                  </div>
+                  <div class="evidence-panel" id="trendEvidence">
+                    <div class="evidence-empty">Select a trend in Trend Radar to see source, date, score, and why it may be worth making.</div>
+                  </div>
+                </div>
+
                 <div class="field-card">
                   <div class="field-card-head">
                     <span class="label-row">
@@ -217,18 +230,104 @@
                     </span>
                     <span class="field-hint" id="trendContextHint">auto-filled from trend</span>
                   </div>
-                  <textarea id="trendContext" class="input textarea" rows="5" placeholder="Select a trend from the left, or type a manual trend/context here..."></textarea>
+                  <textarea id="trendContext" class="input textarea" rows="7" placeholder="Select a trend from the left, or type a manual trend/context here..."></textarea>
                 </div>
 
                 <div class="field-card">
                   <div class="field-card-head">
                     <span class="label-row">
-                      <label class="field-label" for="creativeBrief">Creative constraint (optional)</label>
-                      <button type="button" class="info-tip" aria-label="Creative brief info" data-tip="Extra direction for the LLM: setting, language, props, tone, or things to avoid.">i</button>
+                      <span class="field-label">Idea fit check</span>
+                      <button type="button" class="info-tip" aria-label="Idea fit info" data-tip="Quick decision guide: pick ideas with clear story/visual potential and real evidence.">i</button>
                     </span>
-                    <span class="field-hint">extra direction</span>
+                    <span class="field-hint">before generating</span>
                   </div>
-                  <textarea id="creativeBrief" class="input textarea" rows="5" placeholder="e.g. Swahili punchline, office setting, use laptop prop, high-energy hook, no text on screen..."></textarea>
+                  <div class="fit-check" id="ideaFitCheck">
+                    <label class="fit-item"><input type="checkbox" id="fitGrowing" /><span>Growing / timely interest</span></label>
+                    <label class="fit-item"><input type="checkbox" id="fitAudience" /><span>Fits stickman audience</span></label>
+                    <label class="fit-item"><input type="checkbox" id="fitStory" /><span>Clear story (setup → payoff)</span></label>
+                    <label class="fit-item"><input type="checkbox" id="fitVisual" /><span>Strong visual stickman potential</span></label>
+                    <label class="fit-item"><input type="checkbox" id="fitTrust" /><span>Evidence/source is trustworthy</span></label>
+                    <div class="fit-note" id="fitNote">Pick ideas that pass most checks. Use your own channel results to decide over time.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="director-grid director-grid-2">
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaAudience">Audience question</label>
+                      <button type="button" class="info-tip" aria-label="Audience question info" data-tip="What are viewers curious about? This becomes the core promise of the video.">i</button>
+                    </span>
+                    <span class="field-hint">what viewers want to know</span>
+                  </div>
+                  <input id="ideaAudience" class="input" type="text" placeholder="e.g. Why did fuel prices jump overnight?" />
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaPremise">One-sentence premise</label>
+                      <button type="button" class="info-tip" aria-label="Premise info" data-tip="What happens in the episode? One clear sentence.">i</button>
+                    </span>
+                    <span class="field-hint">what happens</span>
+                  </div>
+                  <input id="ideaPremise" class="input" type="text" placeholder="e.g. A stickman tries to outrun rising fuel prices but every shortcut costs more." />
+                </div>
+              </div>
+
+              <div class="director-grid director-grid-2">
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaHook">Hook / opening (first 2 seconds)</label>
+                      <button type="button" class="info-tip" aria-label="Hook info" data-tip="The first visual or question that stops the scroll.">i</button>
+                    </span>
+                    <span class="field-hint">scroll-stopper</span>
+                  </div>
+                  <textarea id="ideaHook" class="input textarea" rows="3" placeholder="e.g. Price board slams upward as the stickman reaches for the pump."></textarea>
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaPayoff">Ending / payoff</label>
+                      <button type="button" class="info-tip" aria-label="Payoff info" data-tip="A satisfying answer, twist, or loop-ending question.">i</button>
+                    </span>
+                    <span class="field-hint">answer, twist, or loop</span>
+                  </div>
+                  <textarea id="ideaPayoff" class="input textarea" rows="3" placeholder="e.g. He wins a discount coupon, but it expires before he reaches the pump."></textarea>
+                </div>
+              </div>
+
+              <div class="director-grid director-grid-3">
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaFormat">Format / length</label>
+                      <button type="button" class="info-tip" aria-label="Format info" data-tip="Target format and length for the scene.">i</button>
+                    </span>
+                    <span class="field-hint">production target</span>
+                  </div>
+                  <input id="ideaFormat" class="input" type="text" placeholder="e.g. 9:16 short, 10-12s, Swahili caption" />
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="ideaVisuals">Visual moments / props / roles</label>
+                      <button type="button" class="info-tip" aria-label="Visual moments info" data-tip="Actions, props, settings, and stickman roles.">i</button>
+                    </span>
+                    <span class="field-hint">what the stickman does</span>
+                  </div>
+                  <textarea id="ideaVisuals" class="input textarea" rows="3" placeholder="e.g. Stickman vs fuel pump prop; wallet prop; price sign slams; exhausted loop."></textarea>
+                </div>
+                <div class="field-card">
+                  <div class="field-card-head">
+                    <span class="label-row">
+                      <label class="field-label" for="creativeBrief">Extra direction / constraints</label>
+                      <button type="button" class="info-tip" aria-label="Creative brief info" data-tip="Extra direction: language, tone, props to avoid, must-include facts, style.">i</button>
+                    </span>
+                    <span class="field-hint">optional</span>
+                  </div>
+                  <textarea id="creativeBrief" class="input textarea" rows="3" placeholder="e.g. Swahili punchline, no text on screen, keep facts neutral, high-energy hook."></textarea>
                 </div>
               </div>
 
