@@ -38,6 +38,14 @@ Or open with any static host. Then:
 4. Validate JSON.
 5. Set Studio URL + origin in Settings and click **Send to Studio**.
 
+### UI highlights
+- **Trend Radar (Part A):** filter, sort by **Top score / Collector rank / Velocity**, score bars, top-3 rank accents, and live cache age/source stats.
+- **Director Coach (Part B):** step strip, prompt builder, Gemini generation (browser key or Vercel env), sample packet, and schema validation.
+- **Studio Bridge (Part C):** delivery log, ACK state pill, packet summary, download/copy fallbacks.
+- **Live pipeline rail:** Collect → Direct → Send steps light up as the workflow progresses.
+- **Keyboard shortcuts:** `Ctrl/Cmd + Enter` in the trend context or creative brief builds the prompt; `Ctrl/Cmd + Enter` in the packet JSON validates it.
+- Default Studio target is `https://flipbook-studio-orpin.vercel.app/` (editable in Settings).
+
 ## Trend collector
 
 - Workflow: `.github/workflows/collect-trends.yml`

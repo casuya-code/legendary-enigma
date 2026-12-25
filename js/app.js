@@ -10,10 +10,36 @@ const state = {
   trends: [],
   selectedTrendId: null,
   lastValidation: null,
-  loadingCache: false
+  loadingCache: false,
+  delivered: false
 };
 
 const els = {};
+
+const PAGE_META = {
+  trends: {
+    kicker: 'Part A · Signal',
+    title: 'Trend Radar',
+    sub: 'Fresh multi-source signals ranked by momentum. Pick a trend to turn into a scene.'
+  },
+  director: {
+    kicker: 'Part B · Direction',
+    title: 'Director Coach',
+    sub: 'Turn the selected trend into a structured, studio-ready scene packet.'
+  },
+  bridge: {
+    kicker: 'Part C · Delivery',
+    title: 'Studio Bridge',
+    sub: 'Send validated packets to Flipbook Studio and watch for the ACK.'
+  },
+  settings: {
+    kicker: 'Config',
+    title: 'Settings',
+    sub: 'Local workspace and connection preferences. Saved in this browser only.'
+  }
+};
+
+const REFRESH_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 17v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 9m0 3a8 8 0 0 0 13.66 5.66L20 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -39,10 +65,12 @@ function init() {
 
 function bindEls() {
   const ids = [
+    'pageKicker','pageTitle','pageSub',
     'navTrendCount','navMode','navBridge','navKey',
+    'pipeCollect','pipeDirect','pipeSend',
     'cacheStatusPill','cacheStatusDot','cacheStatusText','btnRefreshCache',
     'statUpdated','statUpdatedAge','statTrendCount','statSourcesList','statTrend','statTrendMeta','statPacket','statPacketMeta',
-    'trendSearch','trendList','cacheMeta','cacheWindow',
+    'trendSearch','trendSort','trendResultCount','trendList','cacheMeta','cacheWindow',
     'trendContext','trendContextHint','creativeBrief','btnBuildPrompt','btnGenerate','btnCopyPrompt','btnValidate','btnResetUsed',
     'promptOutput','jsonOutput','promptMeta','jsonMeta','btnLoadSample','validationBar','validationIcon','validationText',
     'bridgeTargetLabel','btnSendStudio','btnOpenStudio','btnDownloadJson','btnCopyJson','ackPill','ackDot','ackText','deliveryLog','btnClearLog',
@@ -62,10 +90,22 @@ function bindNav() {
 }
 
 function showPage(name) {
-  document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-nav') === name));
-  document.querySelectorAll('[data-page]').forEach((p) => p.classList.toggle('active', p.getAttribute('data-page') === name));
+  const page = PAGE_META[name] ? name : 'trends';
+  document.querySelectorAll('[data-nav]').forEach((b) => {
+    const active = b.getAttribute('data-nav') === page;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('[data-page]').forEach((p) => p.classList.toggle('active', p.getAttribute('data-page') === page));
+  const meta = PAGE_META[page];
+  if (els.pageKicker) els.pageKicker.textContent = meta.kicker;
+  if (els.pageTitle) els.pageTitle.textContent = meta.title;
+  if (els.pageSub) els.pageSub.textContent = meta.sub;
+  document.title = `${meta.title} — Animationhelper`;
   // keep URL hash in sync for refresh/deep-link
-  try { history.replaceState(null, '', `#${name}`); } catch (_) {}
+  try { history.replaceState(null, '', `#${page}`); } catch (_) {}
+  updatePipelineProgress();
 }
 
 function bindEvents() {
@@ -76,6 +116,7 @@ function bindEvents() {
     });
   });
   els.trendSearch.addEventListener('input', renderTrends);
+  if (els.trendSort) els.trendSort.addEventListener('change', renderTrends);
 
   document.querySelectorAll('input[name="genMode"]').forEach((r) => {
     r.addEventListener('change', () => {
@@ -104,8 +145,10 @@ function bindEvents() {
   });
   els.promptOutput.addEventListener('input', updatePromptMeta);
   els.jsonOutput.addEventListener('input', () => {
+    state.delivered = false;
     updateJsonMeta(null);
     renderPacketSummary(tryParsePacket(els.jsonOutput.value));
+    updatePipelineProgress();
   });
 
   els.btnOpenStudio.addEventListener('click', onOpenStudio);
@@ -130,6 +173,14 @@ function bindEvents() {
     els.settingGeminiKey.type = isPass ? 'text' : 'password';
     els.btnToggleKey.textContent = isPass ? 'Hide' : 'Show';
   });
+
+  // Power-user shortcuts: Ctrl/Cmd + Enter
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+    const activeId = document.activeElement?.id;
+    if (activeId === 'jsonOutput') { e.preventDefault(); onValidate(); }
+    else if (activeId === 'trendContext' || activeId === 'creativeBrief') { e.preventDefault(); onBuildPrompt(); }
+  });
 }
 
 function applySettingsToUi() {
@@ -137,7 +188,7 @@ function applySettingsToUi() {
   els.settingStudioUrl.value = state.settings.studioUrl || '';
   els.settingStudioOrigin.value = state.settings.studioOrigin || '';
   els.settingGeminiKey.value = state.settings.geminiKey || '';
-  els.settingGeminiModel.value = state.settings.geminiModel || 'gemini-2.5-flash';
+  els.settingGeminiModel.value = state.settings.geminiModel || 'gemini-3.5-flash-lite';
   const mode = state.settings.mode === 'gemini' ? 'gemini' : 'prompt';
   document.getElementById(mode === 'gemini' ? 'modeGemini' : 'modePrompt').checked = true;
   updateKeyStatus();
@@ -190,16 +241,17 @@ async function loadCache() {
     fillTrendContext();
     setCacheStatus('ok', `Loaded ${cache.trends.length} trends`);
     addLog(`Loaded trend cache (${cache.trends.length} trends) from ${cache.sourceUrl}.`, 'ok');
+    updatePipelineProgress();
   } finally {
     state.loadingCache = false;
     els.btnRefreshCache.disabled = false;
-    els.btnRefreshCache.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 17v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 9m0 3a8 8 0 0 0 13.66 5.66L20 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Refresh cache';
+    els.btnRefreshCache.innerHTML = `${REFRESH_ICON} Refresh cache`;
   }
 }
 
 function setCacheStatus(kind, text) {
   els.cacheStatusText.textContent = text;
-  els.cacheStatusDot.className = 'status-dot' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'loading' ? ' warn' : '');
+  els.cacheStatusDot.className = 'status-dot' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'loading' ? ' loading' : '');
 }
 
 function renderCacheMeta() {
@@ -227,10 +279,23 @@ function renderCacheMeta() {
 
 function renderTrends() {
   const q = (els.trendSearch.value || '').trim().toLowerCase();
-  const items = state.trends.filter((t) => {
+  const sortMode = els.trendSort?.value || 'score';
+  const filtered = state.trends.filter((t) => {
     if (!q) return true;
     return `${t.title} ${t.snippet} ${t.source} ${t.region}`.toLowerCase().includes(q);
   });
+  const items = [...filtered].sort((a, b) => {
+    if (sortMode === 'rank') return a.rank - b.rank;
+    if (sortMode === 'velocity') return (b.velocity - a.velocity) || (b.score - a.score) || (a.rank - b.rank);
+    return (b.score - a.score) || (a.rank - b.rank);
+  });
+
+  if (els.trendResultCount) {
+    const total = state.trends.length;
+    els.trendResultCount.textContent = (q || sortMode !== 'score')
+      ? `${items.length} of ${total} trends`
+      : `${total} trends`;
+  }
 
   if (!items.length) {
     els.trendList.innerHTML = `
@@ -240,20 +305,26 @@ function renderTrends() {
         <div class="empty-text">${state.trends.length ? 'Try a different filter.' : 'Load <code>data/trends_cache.json</code> or set a cache URL in Settings.'}</div>
       </div>`;
     renderSelectedTrend();
+    updatePipelineProgress();
     return;
   }
 
   els.trendList.innerHTML = items.map((t) => {
-    const selected = t.id === state.selectedTrendId ? ' selected' : '';
+    const isSelected = t.id === state.selectedTrendId;
+    const selected = isSelected ? ' selected' : '';
     const vel = typeof t.velocity === 'number' ? t.velocity : 0;
     const velClass = vel > 0 ? '' : vel < 0 ? ' neg' : ' flat';
     const velText = vel > 0 ? `+${vel}` : `${vel}`;
+    const rankClass = t.rank <= 3 ? ' rank-top' : '';
+    const snippet = (t.snippet || '').trim();
+    const showSnippet = snippet && snippet !== 'No snippet';
+    const pct = Math.max(0, Math.min(100, Number(t.score) || 0));
     return `
-      <button type="button" class="trend-item${selected}" data-trend-id="${escapeHtml(t.id)}">
-        <div class="trend-rank">#${escapeHtml(String(t.rank))}</div>
+      <button type="button" class="trend-item${selected}" data-trend-id="${escapeHtml(t.id)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+        <div class="trend-rank${rankClass}">#${escapeHtml(String(t.rank))}</div>
         <div class="trend-main">
           <div class="trend-title">${escapeHtml(t.title)}</div>
-          <div class="trend-snippet">${escapeHtml(t.snippet || 'No snippet')}</div>
+          ${showSnippet ? `<div class="trend-snippet">${escapeHtml(snippet)}</div>` : ''}
           <div class="trend-tags">
             <span class="tag tag-region">${escapeHtml(t.region)}</span>
             <span class="tag">${escapeHtml(t.source)}</span>
@@ -262,6 +333,7 @@ function renderTrends() {
         <div class="trend-score">
           <span class="score-num">${escapeHtml(String(t.score))}</span>
           <span class="score-vel${velClass}">${escapeHtml(velText)} vel</span>
+          <span class="score-bar" aria-hidden="true"><span class="score-bar-fill" style="width:${pct}%"></span></span>
         </div>
       </button>`;
   }).join('');
@@ -275,6 +347,7 @@ function renderTrends() {
   });
 
   renderSelectedTrend();
+  updatePipelineProgress();
 }
 
 function getSelectedTrend() {
@@ -285,10 +358,12 @@ function renderSelectedTrend() {
   const t = getSelectedTrend();
   if (!t) {
     els.statTrend.textContent = 'None';
+    els.statTrend.removeAttribute('title');
     els.statTrendMeta.textContent = state.trends.length ? 'Pick a trend to direct' : 'Load cache to see trends';
     return;
   }
   els.statTrend.textContent = t.title;
+  els.statTrend.title = t.title;
   els.statTrendMeta.textContent = `${t.region} · ${t.source} · score ${t.score}`;
 }
 
@@ -330,6 +405,7 @@ function onBuildPrompt() {
   updatePromptMeta();
   addLog(`Director prompt built for "${t ? t.title : 'manual trend'}".`, 'ok');
   setValidationState('idle', 'Prompt built. Generate with Gemini or copy the prompt to an LLM, then paste/validate JSON.');
+  updatePipelineProgress();
 }
 
 async function onGenerate() {
@@ -348,6 +424,8 @@ async function onGenerate() {
   const prompt = els.promptOutput.value.trim();
   const model = (els.settingGeminiModel?.value?.trim() || state.settings.geminiModel || 'gemini-3.5-flash-lite').trim();
 
+  state.delivered = false;
+  const generateLabel = els.btnGenerate.innerHTML;
   els.btnGenerate.disabled = true;
   els.btnGenerate.textContent = 'Generating...';
   const sourceLabel = apiKey ? `Gemini (${model})` : `server Gemini (${model})`;
@@ -366,7 +444,8 @@ async function onGenerate() {
     addLog(`Gemini error: ${err.message}`, 'err');
   } finally {
     els.btnGenerate.disabled = false;
-    els.btnGenerate.textContent = 'Generate with Gemini';
+    els.btnGenerate.innerHTML = generateLabel;
+    updatePipelineProgress();
   }
 }
 
@@ -377,6 +456,7 @@ function onValidate() {
     state.lastValidation = null;
     renderPacketSummary(null);
     updateJsonMeta(null);
+    updatePipelineProgress();
     return null;
   }
   const parsed = safeParseJson(raw);
@@ -385,6 +465,7 @@ function onValidate() {
     state.lastValidation = { ok: false, errors: [parsed.error], warnings: [] };
     renderPacketSummary(null);
     updateJsonMeta({ ok: false, errors: 1, warnings: 0 });
+    updatePipelineProgress();
     return null;
   }
   const result = validateScenePacket(parsed.value);
@@ -414,6 +495,7 @@ function onValidate() {
     if (parsed.value?.source_trend?.id) markTrendUsed(parsed.value.source_trend.id);
     refreshUsedHint();
   }
+  updatePipelineProgress();
   return result.ok ? parsed.value : null;
 }
 
@@ -520,8 +602,10 @@ function onSendStudio() {
       studioUrl: state.settings.studioUrl || els.settingStudioUrl.value.trim(),
       studioOrigin: state.settings.studioOrigin || els.settingStudioOrigin.value.trim()
     });
+    state.delivered = false;
     setAck('warn', `Sent ${result.sceneId}. Waiting for ACK...`);
     els.navBridge.textContent = 'sent';
+    updatePipelineProgress();
   } catch (err) {
     addLog(err.message, 'err');
     setAck('err', 'Send failed');
@@ -530,6 +614,7 @@ function onSendStudio() {
 }
 
 function handleAck({ ok, status, sceneId, error }) {
+  state.delivered = !!ok;
   if (ok) {
     setAck('ok', `ACK: ${status} (${sceneId || 'scene'})`);
     els.navBridge.textContent = 'acked';
@@ -539,11 +624,13 @@ function handleAck({ ok, status, sceneId, error }) {
     setAck('err', `NACK/error: ${error || status || 'unknown'}`);
     els.navBridge.textContent = 'error';
   }
+  updatePipelineProgress();
 }
 
 function setAck(kind, text) {
   els.ackDot.className = 'status-dot' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : kind === 'warn' ? ' warn' : '');
   els.ackText.textContent = text;
+  if (els.ackPill) els.ackPill.dataset.state = kind || 'idle';
 }
 
 function addLog(message, level = '') {
@@ -605,11 +692,11 @@ async function copyText(text, successMsg) {
 
 function flashButton(btn, label, ms = 1200) {
   if (!btn) return;
-  const original = btn.textContent;
+  const original = btn.innerHTML;
   btn.textContent = label;
   btn.disabled = true;
   setTimeout(() => {
-    btn.textContent = original;
+    btn.innerHTML = original;
     btn.disabled = false;
   }, ms);
 }
@@ -626,7 +713,7 @@ function syncSettingsFromInputs(persist) {
     studioUrl: els.settingStudioUrl.value.trim(),
     studioOrigin: els.settingStudioOrigin.value.trim(),
     geminiKey: els.settingGeminiKey.value.trim(),
-    geminiModel: els.settingGeminiModel.value.trim() || 'gemini-2.5-flash',
+    geminiModel: els.settingGeminiModel.value.trim() || 'gemini-3.5-flash-lite',
     mode: document.querySelector('input[name="genMode"]:checked')?.value || 'prompt'
   };
   // normalize origin if studioOrigin is empty but URL is set
@@ -642,6 +729,34 @@ function syncSettingsFromInputs(persist) {
 
 function flashSettingsSaved(msg) {
   els.settingsSaved.textContent = `${msg} at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function setPipeState(el, stateName) {
+  if (!el) return;
+  el.className = 'pipe-step' + (stateName ? ` ${stateName}` : '');
+  el.dataset.state = stateName || 'idle';
+}
+
+function updatePipelineProgress() {
+  const hasCache = state.trends.length > 0;
+  const hasPrompt = !!(els.promptOutput && els.promptOutput.value.trim());
+  const hasPacket = !!(els.jsonOutput && els.jsonOutput.value.trim());
+  const validated = !!(state.lastValidation && state.lastValidation.ok);
+  const delivered = !!state.delivered;
+
+  const collect = hasCache ? 'done' : 'active';
+
+  let direct = '';
+  if (delivered || validated || hasPacket || hasPrompt) direct = 'done';
+  else if (hasCache) direct = 'active';
+
+  let send = '';
+  if (delivered) send = 'done';
+  else if (validated) send = 'active';
+
+  setPipeState(els.pipeCollect, collect);
+  setPipeState(els.pipeDirect, direct);
+  setPipeState(els.pipeSend, send);
 }
 
 function refreshUsedHint() {
