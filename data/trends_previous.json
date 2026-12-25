@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T20:53:18Z",
+  "updated_at": "2026-12-25T00:57:22Z",
   "trends": [
     {
       "id": "raja-ca-vs-wydad-ac",
@@ -8,7 +8,7 @@
       "region": "TZ",
       "score": 100.0,
       "velocity": 0.0,
-      "snippet": "Raja Casablanca Athletic vs Wydad AC Preview and Tips",
+      "snippet": "Tomorrow’s Casa Derby Will Be Played Without Wydad Fans and Ultras Announced Boycott",
       "rank": 1
     },
     {
@@ -18,7 +18,7 @@
       "region": "TZ",
       "score": 100.0,
       "velocity": 0.0,
-      "snippet": "FC Porto squad wishes everyone a merry Christmas, eyeing “many wins”",
+      "snippet": "USDA Secretary Loses Bid to Send Religious Christmas Emails (1)",
       "rank": 2
     },
     {
@@ -38,28 +38,8 @@
       "region": "TZ",
       "score": 100.0,
       "velocity": 0.0,
-      "snippet": "Turgay Karslı, öğrencisine rakip olmanın mutluluğunu yaşadı! “Onun adına çok seviniyorum”",
+      "snippet": "Turgay Karslı'dan Trabzonspor mağlubiyeti ve lig hedefi açıklaması",
       "rank": 4
-    },
-    {
-      "id": "al-ahly",
-      "title": "al ahly",
-      "source": "google_trends_ke",
-      "region": "KE",
-      "score": 100.0,
-      "velocity": 0.0,
-      "snippet": "Al Ahly can cut Pyramids’ lead to five points without Emam Ashour",
-      "rank": 5
-    },
-    {
-      "id": "be-ikta-vs-eski-ehirspor",
-      "title": "beşiktaş vs eskişehirspor",
-      "source": "google_trends_ke",
-      "region": "KE",
-      "score": 100.0,
-      "velocity": 0.0,
-      "snippet": "Beşiktaş 5-0 kazandı, Italiano transfer için konuştu: \"Önceliğimiz stoper olacak\"",
-      "rank": 6
     },
     {
       "id": "weather-tomorrow",
@@ -68,28 +48,58 @@
       "region": "KE",
       "score": 100.0,
       "velocity": 0.0,
-      "snippet": "Summer showers and temperatures of up to 40°C expected this Christmas",
+      "snippet": "Carmelo’s First Alert 6 Forecast: Merry Christmas Eve! Warmer Christmas Day ahead",
+      "rank": 5
+    },
+    {
+      "id": "jesus",
+      "title": "jesus",
+      "source": "google_trends_ng",
+      "region": "NG",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "Licensable picture: Believers of the Legio Maria of African Church Mission celebrate Christmas",
+      "rank": 6
+    },
+    {
+      "id": "christmas-tree",
+      "title": "christmas tree",
+      "source": "google_trends_za",
+      "region": "GB",
+      "score": 100.0,
+      "velocity": 0.0,
+      "snippet": "Seasons Greetings, Earthlings! NASA Unveils Reindeer, Angel, and Christmas Tree Made of Stars",
       "rank": 7
     },
     {
-      "id": "adhure-hum-adhure-tum",
-      "title": "adhure hum adhure tum",
-      "source": "google_trends_gb",
+      "id": "ryan-seacrest",
+      "title": "ryan seacrest",
+      "source": "google_trends_us",
       "region": "CA",
       "score": 100.0,
       "velocity": 0.0,
-      "snippet": "Imran Khan Talks Hitting His Mark Again and His New Romantic Comedy Adhure Hum Adhure Tum",
+      "snippet": "‘Wheel of Fortune’ Host Ryan Seacrest, 51, Shows Off Chiseled Physique in Sizzling Snaps",
       "rank": 8
     },
     {
-      "id": "musk-s-spacex-says-it-restricted-satellite-speeds-in-ukraine",
-      "title": "Musk's SpaceX says it restricted satellite speeds in Ukraine over drone warfare",
-      "source": "bbc_world",
-      "region": "GLOBAL",
-      "score": 99.25,
+      "id": "eagles-vs-texans",
+      "title": "eagles vs texans",
+      "source": "google_trends_gb",
+      "region": "AU",
+      "score": 100.0,
       "velocity": 0.0,
-      "snippet": "In a statement, the company justified its decision by claiming Ukraine had engaged in \"extensive\" unauthorised drone activity.",
+      "snippet": "Best bets for Texans-Eagles on Christmas Eve: Tips, analysis and prop plays",
       "rank": 9
+    },
+    {
+      "id": "iphone",
+      "title": "iphone",
+      "source": "google_trends_au",
+      "region": "AU",
+      "score": 99.3,
+      "velocity": 0.0,
+      "snippet": "iPhone Air 2, 18 and 18e dummy units detail their design changes - GSMArena.com news",
+      "rank": 10
     },
     {
       "id": "sale-of-meta-smart-glasses-banned-in-netherlands",
@@ -99,127 +109,67 @@
       "score": 99.25,
       "velocity": 0.0,
       "snippet": "Meta said it would appeal, saying the decision was based on \"an incorrect assessment\" of its products and privacy protections.",
-      "rank": 10
-    },
-    {
-      "id": "racing-united-fc-vs-mount-pleasant-fc",
-      "title": "racing united fc vs mount pleasant fc",
-      "source": "google_trends_ng",
-      "region": "NG",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "Mount Pleasant set sights on Racing in JPL clash",
       "rank": 11
     },
     {
-      "id": "chelsea-fc-transfer-news",
-      "title": "chelsea fc transfer news",
+      "id": "christmas-messages",
+      "title": "christmas messages",
       "source": "google_trends_ng",
       "region": "NG",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Jacobo Ortega opens door to Chelsea move from Strasbourg",
+      "snippet": "9th Circ. Split Over USDA Chief's Christian Christmas Emails",
       "rank": 12
     },
     {
-      "id": "natasha-akpoti-uduaghan-interrogated-efcc",
-      "title": "natasha akpoti-uduaghan interrogated efcc",
+      "id": "jake-paul",
+      "title": "jake paul",
       "source": "google_trends_ng",
       "region": "NG",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Senator Natasha Honours EFCC Invitation Over Constituents’ Cash Empowerment",
+      "snippet": "Paul vs. Doumbe Results: Live updates of the undercard and main event",
       "rank": 13
     },
     {
-      "id": "lamine-yamal",
-      "title": "lamine yamal",
+      "id": "arsenal-football",
+      "title": "arsenal football",
       "source": "google_trends_ng",
       "region": "NG",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Yamal turns heads in Dubai in a Boca Juniors shirt: a reassuring message ahead of the derby",
+      "snippet": "Transfer Rumors: Man Utd’s Record Malen Bid; Three-Player Vinicius Jr, Olise Trade",
       "rank": 14
     },
     {
-      "id": "judiciary",
-      "title": "judiciary",
+      "id": "happy-christmas",
+      "title": "happy christmas",
       "source": "google_trends_ng",
       "region": "NG",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Nigerian Judiciary Must Confront Inconsistent Judgments, Delays To Regain Public Trust, Lawyer Okutepa Says",
+      "snippet": "Merry Christmas & Happy Holidays 2026 From The LoyaltyLobby Team!",
       "rank": 15
     },
     {
-      "id": "sunday-igboho",
-      "title": "sunday igboho",
-      "source": "google_trends_ng",
-      "region": "NG",
+      "id": "sa-daily-lotto-results",
+      "title": "sa daily lotto results",
+      "source": "google_trends_za",
+      "region": "ZA",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Oyo Police Command Quizzes Sunday Igboho Over Viral Video Allegedly Threatening Governor Makinde",
+      "snippet": "Here are the Daily Lotto results",
       "rank": 16
     },
     {
-      "id": "rain-data-breach-south-africa",
-      "title": "rain data breach south africa",
+      "id": "play-store",
+      "title": "play store",
       "source": "google_trends_za",
       "region": "ZA",
       "score": 97.5,
       "velocity": 0.0,
-      "snippet": "Rain hacked and customer data exposed",
+      "snippet": "Download with care: fake mobile apps can cost you dear",
       "rank": 17
-    },
-    {
-      "id": "overloaded-bus-n2",
-      "title": "overloaded bus n2",
-      "source": "google_trends_za",
-      "region": "ZA",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "Bald tyres, faulty brakes and 29 extra passengers: 'Coffin on wheels' bus pulled off N2",
-      "rank": 18
-    },
-    {
-      "id": "jude-bellingham",
-      "title": "jude bellingham",
-      "source": "google_trends_za",
-      "region": "ZA",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "Jude Bellingham's new contract set to be announced",
-      "rank": 19
-    },
-    {
-      "id": "compass",
-      "title": "compass",
-      "source": "google_trends_za",
-      "region": "ZA",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "Two years after rejecting MDMA, FDA grants priority review to Compass’ psilocybin treatment for depression",
-      "rank": 20
-    },
-    {
-      "id": "bus",
-      "title": "bus",
-      "source": "google_trends_za",
-      "region": "ZA",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "A bus resembling a moving coffin and overloaded by 29 passengers has been removed from the N2",
-      "rank": 21
-    },
-    {
-      "id": "the-further-mis-adventures-of-cliff-booth",
-      "title": "the further mis-adventures of cliff booth",
-      "source": "google_trends_za",
-      "region": "ZA",
-      "score": 97.5,
-      "velocity": 0.0,
-      "snippet": "Who Is David Fincher? The Director of “The Further Mis-Adventures of Cliff Booth”",
-      "rank": 22
     },
     {
       "id": "vin-cius-j-nior",
@@ -229,7 +179,7 @@
       "score": 97.0,
       "velocity": 0.0,
       "snippet": "Vinicius no Arsenal? Merson: \"É uma contratação que nos leva à Champions League\"",
-      "rank": 23
+      "rank": 18
     },
     {
       "id": "raphinha",
@@ -239,7 +189,7 @@
       "score": 97.0,
       "velocity": 0.0,
       "snippet": "Barcelona captain ends 2026 as the leading goalscorer across Europe’s top five leagues",
-      "rank": 24
+      "rank": 19
     },
     {
       "id": "tech-life",
@@ -249,67 +199,67 @@
       "score": 96.2,
       "velocity": 0.0,
       "snippet": "How the Nvidia story could impact women in tech. Plus Reddit’s COO on AI and anonymity.",
+      "rank": 20
+    },
+    {
+      "id": "dennis-rodman",
+      "title": "dennis rodman",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "Shaquille O’Neal once explained why it didn’t matter if he was friends with Dennis Rodman",
+      "rank": 21
+    },
+    {
+      "id": "falkland-islands",
+      "title": "falkland islands",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "Javier Milei: The US will help Argentina ‘recover’ Falkland Islands",
+      "rank": 22
+    },
+    {
+      "id": "ryan-fitzpatrick",
+      "title": "ryan fitzpatrick",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "Ex-Bills Captain Jordan Poyer Offers ‘Tinfoil Hat’ Theory on Why James Cook Missed Out on NFL Record",
+      "rank": 23
+    },
+    {
+      "id": "richard-sherman",
+      "title": "richard sherman",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "Chiefs-49ers betting line, prediction: KC faces uphill battle vs. red-hot 49ers",
+      "rank": 24
+    },
+    {
+      "id": "givespree-lucy-guo",
+      "title": "givespree lucy guo",
+      "source": "google_trends_us",
+      "region": "US",
+      "score": 95.75,
+      "velocity": 0.0,
+      "snippet": "Lucy Guo Expands GiveSpree Donations Amid Eligibility Restrictions",
       "rank": 25
     },
     {
-      "id": "caitlin-clark",
-      "title": "caitlin clark",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
+      "id": "full-moon-supermoon",
+      "title": "full moon supermoon",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 95.25,
       "velocity": 0.0,
-      "snippet": "Fever's Recruitment Strategy Is Far More Important Than Their Next Coaching Hire",
+      "snippet": "The Biggest Full Moon in 8 years Rises Just Before Christmas",
       "rank": 26
-    },
-    {
-      "id": "dijon-lee-jr",
-      "title": "dijon lee jr",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
-      "velocity": 0.0,
-      "snippet": "BREAKING: Alabama starting cornerback to enter transfer portal, per report",
-      "rank": 27
-    },
-    {
-      "id": "modern-warfare-4-sales",
-      "title": "modern warfare 4 sales",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
-      "velocity": 0.0,
-      "snippet": "Activision Shares Statement As Call Of Duty Struggles Against Tough Competition",
-      "rank": 28
-    },
-    {
-      "id": "nick-saban",
-      "title": "nick saban",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
-      "velocity": 0.0,
-      "snippet": "Robert Griffin tells Cowboys who they should hire as next head coach",
-      "rank": 29
-    },
-    {
-      "id": "delta-plane-off-runway",
-      "title": "delta plane off runway",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
-      "velocity": 0.0,
-      "snippet": "Delta plane veers off taxiway while preparing to depart MSP Airport",
-      "rank": 30
-    },
-    {
-      "id": "hegseth-pentagon-immigration-enforcement-support",
-      "title": "hegseth pentagon immigration enforcement support",
-      "source": "google_trends_us",
-      "region": "US",
-      "score": 95.75,
-      "velocity": 0.0,
-      "snippet": "Hegseth authorizes more military flights for ICE deportations",
-      "rank": 31
     },
     {
       "id": "chelsea-agreed-transfer-2027",
@@ -318,8 +268,8 @@
       "region": "KE",
       "score": 95.25,
       "velocity": 0.0,
-      "snippet": "Nicolas Jackson may come back to haunt Chelsea, but nobody regrets his Aston Villa move - The Athletic",
-      "rank": 32
+      "snippet": "Alex Scott signs and new defender arrives in Chelsea's dream January transfer window",
+      "rank": 27
     },
     {
       "id": "kobbie-mainoo",
@@ -329,7 +279,7 @@
       "score": 95.25,
       "velocity": 0.0,
       "snippet": "£350m hole, Glazers' view and tickets - how much relegation would cost United",
-      "rank": 33
+      "rank": 28
     },
     {
       "id": "julius-migos-ogamba",
@@ -339,66 +289,116 @@
       "score": 95.25,
       "velocity": 0.0,
       "snippet": "CS Ogamba Explains Disparities in Grade 10 Placement Amid Uproar",
+      "rank": 29
+    },
+    {
+      "id": "vinicius-jr-january-transfer-rumors",
+      "title": "vinicius jr january transfer rumors",
+      "source": "google_trends_ke",
+      "region": "KE",
+      "score": 95.25,
+      "velocity": 0.0,
+      "snippet": "Winter transfer window 2027: Targets for every Premier League club",
+      "rank": 30
+    },
+    {
+      "id": "christmas-tv-christmas-eve",
+      "title": "christmas tv christmas eve",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "Miranda Hart is such fun even if her Victorian parlour games are pointless",
+      "rank": 31
+    },
+    {
+      "id": "christmas",
+      "title": "christmas",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "'Illness doesn't take a holiday': Meet the staff putting patients first on Christmas Day",
+      "rank": 32
+    },
+    {
+      "id": "khabib-nurmagomedov",
+      "title": "khabib nurmagomedov",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "Khabib Nurmagomedov Reportedly Splits From Wife Patimat After 13 Years Together",
+      "rank": 33
+    },
+    {
+      "id": "denise-richards",
+      "title": "denise richards",
+      "source": "google_trends_gb",
+      "region": "GB",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "Denise Richards Admits She Was ‘Terrified’ to Get a Facelift After Years of Avoiding Plastic Surgery: ‘It’s How I Make My Money’",
       "rank": 34
     },
     {
-      "id": "keira-knightley",
-      "title": "keira knightley",
+      "id": "emma-watson",
+      "title": "emma watson",
       "source": "google_trends_gb",
       "region": "GB",
       "score": 94.7,
       "velocity": 0.0,
-      "snippet": "Festive advert brings Keira Knightley and film crews back to Twickenham",
+      "snippet": "10 Side-By-Side Photos That Compare HBO’s ‘Harry Potter’ Actors On Their First Premiere vs Original Cast",
       "rank": 35
     },
     {
-      "id": "nocturne-season-2",
-      "title": "nocturne season 2",
-      "source": "google_trends_gb",
-      "region": "GB",
-      "score": 94.7,
-      "velocity": 0.0,
-      "snippet": "The Baffling and Unhinged 'Nocturne' Season 1 Ending Explained",
-      "rank": 36
-    },
-    {
-      "id": "calima-lanzarote-airport",
-      "title": "calima lanzarote airport",
-      "source": "google_trends_gb",
-      "region": "GB",
-      "score": 94.7,
-      "velocity": 0.0,
-      "snippet": "Christmas Eve with Haze and Strong Winds in the Canaries: Impact on Tenerife This Thursday",
-      "rank": 37
-    },
-    {
-      "id": "set-for-life-results",
-      "title": "set for life results",
-      "source": "google_trends_gb",
-      "region": "GB",
-      "score": 94.7,
-      "velocity": 0.0,
-      "snippet": "Winning Set for Life numbers for Christmas Eve Thursday which could win you £10,000 a month",
-      "rank": 38
-    },
-    {
-      "id": "bbc-christmas-eve",
-      "title": "bbc christmas eve",
-      "source": "google_trends_gb",
-      "region": "GB",
-      "score": 94.7,
-      "velocity": 0.0,
-      "snippet": "APTOPIX Britain Christmas",
-      "rank": 39
-    },
-    {
-      "id": "stranger-things",
-      "title": "stranger things",
+      "id": "trend",
+      "title": "असम",
       "source": "google_trends_in",
       "region": "IN",
       "score": 94.7,
       "velocity": 0.0,
-      "snippet": "Dacre Montgomery Married Liv Pollock: The Wylie's Baths Wedding in Sydney, the Dress and the Details",
+      "snippet": "अब तेल और गैस की नहीं होगी किल्लत, ONGC को असम-त्रिपुरा में मिले नए भंडार",
+      "rank": 36
+    },
+    {
+      "id": "trend",
+      "title": "दैनिक जागरण",
+      "source": "google_trends_in",
+      "region": "IN",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "Delhi News: दिल्ली विधानसभा में विजेंद्र गुप्ता ने दी श्रद्धांजलि, बोले- बलिदानियों ने दिलाया लोकतंत्र का अधिकार",
+      "rank": 37
+    },
+    {
+      "id": "trend",
+      "title": "ಯಶಸ್ವಿ ಜೈಸ್ವಾಲ್",
+      "source": "google_trends_in",
+      "region": "IN",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "ವಿಜಯ್ ಹಜಾರೆ ಟ್ರೋಫಿಯಲ್ಲಿ ಸತತ 3ನೇ ಶತಕ! ವಿಶ್ವಕಪ್​ಗೂ ಮುನ್ನ ಆಯ್ಕೆ ಸಮಿತಿಗೆ ದೊಡ್ಡ ತಲೆನೋವು ತಂದ ಯಶಸ್ವಿ ಜೈಸ್ವಾಲ್",
+      "rank": 38
+    },
+    {
+      "id": "trend",
+      "title": "ఇషాన్ కిషన్",
+      "source": "google_trends_in",
+      "region": "IN",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "భారత క్రికెట్ చరిత్రలో సరికొత్త రికార్డు.. 2000వ మ్యాచ్ ఆడుతున్న టీమిండియా",
+      "rank": 39
+    },
+    {
+      "id": "trend",
+      "title": "ఉపాధి",
+      "source": "google_trends_in",
+      "region": "IN",
+      "score": 94.7,
+      "velocity": 0.0,
+      "snippet": "కరువు రాష్ట్రాలకు అదనంగా 50 రోజుల ఉపాధి.. ఏపీ, తెలంగాణకు 175 రోజులు",
       "rank": 40
     }
   ]
