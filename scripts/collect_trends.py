@@ -120,8 +120,22 @@ def parse_dt(entry: Any) -> datetime | None:
     return None
 
 
+def clean_text(s: str) -> str:
+    if not s:
+        return ""
+    reps = {
+        "â€™": "'", "â€˜": "'", "â€œ": '"', "â€": '"', "â€�": '"',
+        "â€“": "-", "â€”": "-", "â€¦": "...", "Â ": " ", "Â": "",
+    }
+    for k, v in reps.items():
+        s = s.replace(k, v)
+    # common broken apostrophe pattern
+    s = s.replace("�?T", "'").replace("�?t", "'")
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def normalize_title(title: str) -> str:
-    t = title.lower().strip()
+    t = clean_text(title).lower().strip()
     t = re.sub(r"https?://\S+", " ", t)
     t = re.sub(r"[^\w\s]", " ", t, flags=re.UNICODE)
     t = re.sub(r"\s+", " ", t).strip()
@@ -157,7 +171,7 @@ def collect_rss_source(source: dict[str, str]) -> list[Item]:
     feed = feedparser.parse(text)
     items: list[Item] = []
     for entry in getattr(feed, "entries", [])[:30]:
-        title = str(entry.get("title", "")).strip()
+        title = clean_text(str(entry.get("title", "")))
         if not title:
             continue
         snippet = str(entry.get("summary", "") or entry.get("description", "")).strip()
@@ -174,9 +188,9 @@ def collect_rss_source(source: dict[str, str]) -> list[Item]:
                     if snippet:
                         break
         snippet = re.sub(r"<[^>]+>", " ", snippet)
-        snippet = re.sub(r"\s+", " ", snippet).strip()[:180]
+        snippet = clean_text(snippet)[:180]
         if not snippet:
-            snippet = f"Trending on {source['name']}"
+            snippet = clean_text(f"Trending on {source['name']}")
         items.append(
             Item(
                 title=title,
@@ -333,10 +347,11 @@ def dedupe_and_score(items: list[Item], prev_scores: dict[str, float]) -> list[d
         velocity = round(score - prev, 2) if prev is not None else 0.0
         region = pick_region(c["regions"])
         url = (c.get("url") or "").strip()
-        if not url:
-            src = str(c.get("source", ""))
-            m = re.match(r"google_trends_([a-z]{2})", src, flags=re.I)
-            geo = (m.group(1).upper() if m else (region if len(region) == 2 else "US"))
+        src = str(c.get("source", ""))
+        m = re.match(r"google_trends_([a-z]{2})", src, flags=re.I)
+        geo = (m.group(1).upper() if m else (region if len(region) == 2 else "US"))
+        is_generic_google = ("trends.google.com/trending/rss" in url) or ("trends.google.com/trends/trendingsearches" in url)
+        if (not url) or (src.startswith("google_trends_") and is_generic_google):
             if src.startswith("google_trends_"):
                 from urllib.parse import quote_plus
                 url = f"https://trends.google.com/trends/explore?geo={geo}&q={quote_plus(c['title'])}"
