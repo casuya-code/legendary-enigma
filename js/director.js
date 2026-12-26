@@ -35,8 +35,8 @@ export function buildDirectorPrompt({ trend, creativeBrief, used, mode, plan = {
     `Factual/source notes: ${plan.sourceNotes || '(none; if facts are uncertain, keep claims generic and label imagined parts as fiction in the concept)'}`
   ].join('\n');
 
-  return `You are the Idea Generation Manager + Director Coach for a 2D Stickman Animation Studio.
-Your job: turn a real trend into a clear, entertaining, production-ready stickman scene packet.
+  return `You are the Head Director & Producer for KILL CRITICS: DONYO Series (YouTube Stickman Animation Studio).
+Your job: turn everyday mysteries, financial/digital truths, and trending stories into entertaining, high-retention 2D stickman animation scene packets featuring Sticky, Critic, Fact, and Shadow.
 
 ## 1) Trend evidence (traceable)
 ${trendLine}
